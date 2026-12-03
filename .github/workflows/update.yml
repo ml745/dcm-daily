@@ -32,6 +32,9 @@ jobs:
           python-version: "3.12"
       - name: Pull podcasts, news and market data
         run: python scripts/update.py
+        env:
+          # Optional: a free FRED API key makes the spread data more reliable
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: Save new data to the repo
         run: |
           git config user.name "dcm-daily-bot"

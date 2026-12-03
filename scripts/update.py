@@ -12,6 +12,7 @@ import email.utils
 import html
 import io
 import json
+import os
 import pathlib
 import re
 import sys
@@ -290,13 +291,33 @@ def podcasts(cfg):
 
 # ---------- market data ----------
 
+FRED_KEY = os.environ.get("FRED_API_KEY", "").strip()
+_fred_down = False
+
+
 def fred(series):
+    """FRED data. Uses the free API if FRED_API_KEY is set, otherwise the public CSV download.
+    If FRED doesn't answer once, skip it for the rest of the run instead of waiting on every series."""
+    global _fred_down
+    if _fred_down:
+        raise RuntimeError("FRED unreachable this run")
     start = (NOW - dt.timedelta(days=200)).strftime("%Y-%m-%d")
-    raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}",
-                timeout=60, tries=2, ua=BROWSER_UA).decode()
-    rows = list(csv.reader(io.StringIO(raw)))
+    try:
+        if FRED_KEY:
+            url = ("https://api.stlouisfed.org/fred/series/observations?"
+                   + urllib.parse.urlencode({"series_id": series, "api_key": FRED_KEY,
+                                             "file_type": "json", "observation_start": start}))
+            obs = json.loads(fetch(url, timeout=30, tries=2).decode())["observations"]
+            rows = [[o["date"], o["value"]] for o in obs]
+        else:
+            raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}",
+                        timeout=30, tries=1, ua=BROWSER_UA).decode()
+            rows = list(csv.reader(io.StringIO(raw)))[1:]
+    except Exception:
+        _fred_down = True
+        raise
     pts = []
-    for r in rows[1:]:
+    for r in rows:
         if len(r) < 2 or r[1] in (".", ""):
             continue
         try:
@@ -306,25 +327,41 @@ def fred(series):
     return pts
 
 
-TREASURY_COLS = {"DGS2": "2 Yr", "DGS10": "10 Yr", "DGS5": "5 Yr", "DGS30": "30 Yr"}
+TREASURY_COLS = {"DGS2": "BC_2YEAR", "DGS5": "BC_5YEAR", "DGS10": "BC_10YEAR", "DGS30": "BC_30YEAR"}
+_treasury_cache = {}
+
+
+def treasury_rows():
+    """US Treasury daily par yield curve, official XML feed (free). Last ~6 months."""
+    if _treasury_cache:
+        return _treasury_cache
+    months, d = [], NOW.date().replace(day=1)
+    for _ in range(6):
+        months.append(d.strftime("%Y%m"))
+        d = (d - dt.timedelta(days=1)).replace(day=1)
+    for ym in months:
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?"
+               f"data=daily_treasury_yield_curve&field_tdr_date_value_month={ym}")
+        root = ET.fromstring(fetch(url, timeout=45, ua=BROWSER_UA))
+        for props in root.iter():
+            if local(props.tag) != "properties":
+                continue
+            vals = {local(c.tag): (c.text or "").strip() for c in props}
+            date = vals.get("NEW_DATE", "")[:10]
+            if date:
+                _treasury_cache[date] = vals
+    return _treasury_cache
 
 
 def treasury(series):
-    """US Treasury par yield curve CSV (free, official). Fallback for FRED DGS* series."""
     col = TREASURY_COLS[series]
     pts = []
-    for year in sorted({NOW.year, (NOW - dt.timedelta(days=200)).year}):
-        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-               f"daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve"
-               f"&field_tdr_date_value={year}&page&_format=csv")
-        rows = list(csv.DictReader(io.StringIO(fetch(url, timeout=45, ua=BROWSER_UA).decode("utf-8-sig"))))
-        for r in rows:
-            try:
-                d = dt.datetime.strptime(r["Date"], "%m/%d/%Y").strftime("%Y-%m-%d")
-                pts.append((d, float(r[col])))
-            except (KeyError, ValueError):
-                continue
-    return sorted(set(pts))
+    for date, vals in treasury_rows().items():
+        try:
+            pts.append((date, float(vals[col])))
+        except (KeyError, ValueError):
+            continue
+    return sorted(pts)
 
 
 def boe(series):

@@ -251,7 +251,6 @@
       </section>
       <div class="chips">
         <button class="chip ${state.show === "all" ? "on" : ""}" data-show="all">All shows</button>
-        ${shows.map((s) => `<button class="chip ${state.show === s.id ? "on" : ""}" style="--c:${esc(s.color)}" data-show="${esc(s.id)}">${esc(s.name)}</button>`).join("")}
       </div>
       ${sel ? `<div class="card" style="margin:8px 0 12px"><div style="font-size:14px;line-height:1.45">${esc(sel.why)}</div>
         ${sel.apple ? `<div style="margin-top:8px;font-size:13px"><a ${ext(sel.apple)} style="color:var(--pink);font-weight:650">Open in Apple Podcasts ↗</a></div>` : ""}</div>` : ""}
@@ -500,6 +499,12 @@
     if (document.hidden) hiddenAt = Date.now();
     else if (Date.now() - hiddenAt > 30 * 60 * 1000) load(false);
   });
+
+  // Fall back to the app icon if podcast artwork fails to load
+  document.addEventListener("error", (ev) => {
+    const img = ev.target;
+    if (img.tagName === "IMG" && !img.dataset.fb) { img.dataset.fb = "1"; img.src = "icons/icon-192.png"; }
+  }, true);
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if ("speechSynthesis" in window) speechSynthesis.getVoices();
