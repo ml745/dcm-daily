@@ -14,7 +14,6 @@ import datetime as dt
 import json
 import pathlib
 import re
-import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -86,28 +85,51 @@ if term:
 parts.append("That's your briefing. Have a great day.")
 text = "\n\n".join(parts)
 
+import asyncio
 import shutil
+import time
+
+try:
+    import edge_tts
+except ImportError:  # running locally without the package
+    edge_tts = None
+
+BUDGET_SECS = 240  # stop recording extras after this, so the deploy is never held up
+T0 = time.monotonic()
 
 
-def tts(text, path, rate="+4%"):
-    """Record text with the neural voice. Returns True if a real MP3 was written."""
+async def _tts(text, path, rate):
     path.parent.mkdir(parents=True, exist_ok=True)
-    txt = path.with_suffix(".txt")
-    txt.write_text(text)
-    try:
-        subprocess.run(["edge-tts", "--voice", voice, f"--rate={rate}", "--file", str(txt),
-                        "--write-media", str(path)], check=True, timeout=120,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        return path.exists() and path.stat().st_size > 3000
-    except Exception as e:  # noqa: BLE001
-        print(f"Voice generation failed for {path.name}: {e}", file=sys.stderr)
-        return False
-    finally:
-        txt.unlink(missing_ok=True)
+    tmp = path.with_suffix(".part")
+    await asyncio.wait_for(edge_tts.Communicate(text, voice, rate=rate).save(str(tmp)), timeout=60)
+    if tmp.stat().st_size < 3000:
+        raise RuntimeError("audio too small")
+    tmp.replace(path)
+
+
+async def record_many(jobs, parallel=6):
+    """jobs: list of (text, path, rate). Returns set of paths written."""
+    if edge_tts is None:
+        return set()
+    sem, done = asyncio.Semaphore(parallel), set()
+
+    async def one(text, path, rate):
+        if time.monotonic() - T0 > BUDGET_SECS:
+            return
+        async with sem:
+            try:
+                await _tts(text, path, rate)
+                done.add(path)
+            except Exception as e:  # noqa: BLE001
+                print(f"Voice generation failed for {path.name}: {e!r}", file=sys.stderr)
+
+    await asyncio.gather(*(one(*j) for j in jobs))
+    return done
 
 
 (site / "data" / "briefing.txt").write_text(text)
-ok = tts(text, site / "data" / "briefing.mp3")
+brief_mp3 = site / "data" / "briefing.mp3"
+ok = brief_mp3 in asyncio.run(record_many([(text, brief_mp3, "+4%")]))
 data["briefing"] = {
     "text": text,
     "audio": "data/briefing.mp3" if ok else None,
@@ -117,7 +139,7 @@ data["briefing"] = {
 
 audio = {"headlines": {}, "glossary": {}}
 if ok:  # only bother with the rest if the voice service is working today
-    # Headlines for each news section, plus "all"
+    jobs, head_paths, gloss = [], {}, {}
     sections = list(data.get("news", []))
     seen, merged = set(), []
     for sec in sections:
@@ -128,26 +150,32 @@ if ok:  # only bother with the rest if the voice service is working today
     sections.append({"id": "all", "title": "all sections", "items": merged})
     for sec in sections:
         items = sec["items"][:10]
-        if not items:
-            continue
-        spoken = f"Here are the latest headlines in {sec['title']}.\n\n" + "\n\n".join(clean(i["title"]) for i in items)
-        rel = f"data/audio/headlines-{sec['id']}.mp3"
-        if tts(spoken, site / rel):
-            audio["headlines"][sec["id"]] = rel
+        if items:
+            spoken = f"Here are the latest headlines in {sec['title']}.\n\n" + "\n\n".join(clean(i["title"]) for i in items)
+            path = site / "data" / "audio" / f"headlines-{sec['id']}.mp3"
+            head_paths[sec["id"]] = path
+            jobs.append((spoken, path, "+4%"))
 
-    # Glossary definitions: recorded once and kept in the Actions cache (glossary-audio/)
+    # Glossary definitions are recorded once and kept in the Actions cache (glossary-audio/)
     cache_dir = ROOT / "glossary-audio"
     for g in glossary:
         slug = re.sub(r"[^a-z0-9]+", "-", g["term"].lower()).strip("-")
         mp3 = cache_dir / f"{voice}-{slug}.mp3"
-        if not mp3.exists() and not tts(f"{g['term']}. {g['def']}", mp3, rate="+0%"):
-            continue
-        rel = f"glossary-audio/{mp3.name}"
-        (site / "glossary-audio").mkdir(exist_ok=True)
-        shutil.copy(mp3, site / rel)
-        audio["glossary"][g["term"]] = rel
+        gloss[g["term"]] = mp3
+        if not mp3.exists():
+            jobs.append((f"{g['term']}. {g['def']}", mp3, "+0%"))
+
+    written = asyncio.run(record_many(jobs))
+    for sid, path in head_paths.items():
+        if path in written:
+            audio["headlines"][sid] = f"data/audio/{path.name}"
+    (site / "glossary-audio").mkdir(exist_ok=True)
+    for term, mp3 in gloss.items():
+        if mp3.exists():
+            shutil.copy(mp3, site / "glossary-audio" / mp3.name)
+            audio["glossary"][term] = f"glossary-audio/{mp3.name}"
 
 data["audio"] = audio
 data_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-print(f"Briefing {'recorded with ' + voice if ok else 'text only'}: {len(text)} chars; "
+print(f"Briefing {'recorded with ' + voice if ok else 'text only'} in {time.monotonic() - T0:.0f}s: "
       f"{len(audio['headlines'])} headline clips, {len(audio['glossary'])} glossary clips", file=sys.stderr)

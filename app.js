@@ -586,6 +586,23 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       <button class="pill solid sm" id="goSettings">Open settings</button>
     </div>`;
 
+  // ---------- free hand-off to the Claude app ----------
+  const ABOUT_ME = "I'm a UK business student about to start a placement in the Debt Capital Markets (DCM) origination team at Citi in London. Please answer in plain British English, keep it short, and explain any jargon.";
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch { return false; }
+  }
+  // Opens claude.ai with the prompt pre-filled (the Claude app takes over if installed), and copies it as a backup
+  async function handoff(fullPrompt) {
+    const url = "https://claude.ai/new?q=" + encodeURIComponent(fullPrompt);
+    const copied = await copyText(fullPrompt);
+    window.open(url, "_blank", "noopener");
+    toast(copied ? "Opening Claude… (prompt copied too)" : "Opening Claude…");
+  }
+  const storyPrompt = (it, ask) =>
+    `${ABOUT_ME}\n\nStory: ${it.title}\nSource: ${it.publisher || "unknown"}${it.date ? ", " + new Date(it.date).toDateString() : ""}\nLink: ${it.link}${it.summary ? "\nSummary: " + it.summary : ""}\n\n${ask}`;
+  const termPrompt = (name, g) =>
+    `${ABOUT_ME}\n\nExplain the bond-market term "${name}" simply, with one short example of how it comes up on a DCM deal.${g ? " (My glossary says: " + g.def + ")" : ""}`;
+
   // ---------- explain a story ----------
   function findStory(link) {
     const all = [
@@ -607,6 +624,7 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
     if (!it) return;
     stopSpeech();
     const terms = findTerms(`${it.title} ${it.summary || ""}`);
+    const hasKey = !!store.get("apikey", "");
     explainConv = null;
     openSheet(`
       <div class="xhead">
@@ -615,11 +633,14 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
         <div class="m">${esc(it.publisher || "")}${it.publisher ? " · " : ""}${ago(it.date)} · <a ${ext(it.link)}>Open article ↗</a></div>
       </div>
       ${terms.length ? `<div class="sub">Terms in this story <span>(tap for a quick definition)</span></div>${termChips(terms)}` : ""}
-      <div class="sub">Ask Claude</div>
-      <div class="xacts">${ACTIONS.map(([id, label]) => `<button class="chip" data-act="${id}">${label}</button>`).join("")}</div>
+      <div class="sub">Ask Claude ${hasKey ? "" : "<span>(free: opens in your Claude app)</span>"}</div>
+      <div class="xacts">${ACTIONS.map(([id, label]) => `<button class="chip" data-act="${id}">${label}${hasKey ? "" : " ↗"}</button>`).join("")}</div>
       <div id="xout"></div>
       <form id="xform" class="xform"><input id="xq" placeholder="Ask your own question about this story…" autocomplete="off"><button class="play-btn sm" aria-label="Ask">➤</button></form>
-      <div class="fine">Claude sees the headline${it.summary ? " and summary" : ""} only, not the full article.</div>
+      <div class="arow"><button class="chip" id="xcopy">📋 Copy prompt</button>${hasKey ? `<button class="chip" id="xapp">Open in Claude app ↗</button>` : ""}</div>
+      <div class="fine">${hasKey
+        ? `Answers appear here using your API key. Claude sees the headline${it.summary ? " and summary" : ""} only.`
+        : `Uses your existing Claude subscription, so there's nothing extra to pay. Want answers right here in the app instead? Add an API key in ⚙︎ Settings.`}</div>
     `);
     const out = $("#xout", sheet);
     const run = async (prompt, cacheKey) => {
@@ -653,9 +674,15 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
         const go = $("#goSettings", a); if (go) go.onclick = openSettings;
       }
     };
+    let lastAsk = ACTIONS[0][2];
+    $("#xcopy", sheet).onclick = async () => toast((await copyText(storyPrompt(it, lastAsk))) ? "Prompt copied. Paste it into Claude." : "Couldn't copy on this browser");
+    const appBtn = $("#xapp", sheet);
+    if (appBtn) appBtn.onclick = () => handoff(storyPrompt(it, lastAsk));
     sheet.querySelectorAll("[data-act]").forEach((b) => {
       b.onclick = () => {
         const [id, label, prompt] = ACTIONS.find((x) => x[0] === b.dataset.act);
+        lastAsk = prompt;
+        if (!hasKey) { handoff(storyPrompt(it, prompt)); return; }
         run(prompt, `${link}|${id}|${store.get("model", "claude-opus-5-5")}`).then(() => {});
         b.disabled = true; b.textContent = label;
       };
@@ -665,6 +692,8 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       const q = $("#xq", sheet).value.trim();
       if (!q) return;
       $("#xq", sheet).value = "";
+      lastAsk = q;
+      if (!hasKey) { handoff(storyPrompt(it, q)); return; }
       run(q, null);
     };
   }
@@ -705,8 +734,10 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
         $("#tMore", sheet).disabled = false;
       }
     };
-    $("#tMore", sheet).onclick = more;
-    if (autoAsk && store.get("apikey", "")) more();
+    const hasKey = !!store.get("apikey", "");
+    if (!hasKey) $("#tMore", sheet).textContent = "✨ Explain more in Claude ↗";
+    $("#tMore", sheet).onclick = () => (hasKey ? more() : handoff(termPrompt(name, g)));
+    if (autoAsk && hasKey) more();
   }
 
   // ---------- settings ----------
@@ -736,7 +767,8 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       </details>
 
       <div class="sub">✨ Explanations by Claude</div>
-      <div class="fine">Uses your own Anthropic API key, saved only on this phone. Pay-as-you-go, roughly 1p per explanation on Opus 5.5. Answers you've already had are saved, so reopening them is free. Set a monthly spend limit in the Claude Console to be safe.</div>
+      <div class="fine"><b>Free by default:</b> without a key, the ✨ buttons open your own Claude app with the question already written, so it's covered by your Claude subscription.</div>
+      <div class="fine"><b>Optional:</b> to get answers inside this app instead, add an API key. It uses your own Anthropic API key, saved only on this phone. Pay-as-you-go, roughly 1p per explanation on Opus 5.5. Answers you've already had are saved, so reopening them is free. Set a monthly spend limit in the Claude Console to be safe.</div>
       <input id="sKey" type="password" placeholder="${hasKey ? "Key saved ✓ (paste to replace)" : "Paste your API key (sk-ant-…)"}" autocomplete="off">
       <select id="sModel">${MODELS.map(([id, label]) => `<option value="${id}" ${id === model ? "selected" : ""}>${label}</option>`).join("")}</select>
       <div class="arow">
