@@ -23,18 +23,20 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "latest.json"
 UA = "Mozilla/5.0 (compatible; DCM-Daily feed reader/1.0)"
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
 NOW = dt.datetime.now(dt.timezone.utc)
 health = []
 
 
 # ---------- helpers ----------
 
-def fetch(url, timeout=25, tries=3):
+def fetch(url, timeout=25, tries=3, ua=None):
     last = None
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers={
-                "User-Agent": UA,
+                "User-Agent": ua or UA,
                 "Accept": "application/rss+xml, application/xml, text/xml, application/json, text/csv, */*",
             })
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -290,7 +292,8 @@ def podcasts(cfg):
 
 def fred(series):
     start = (NOW - dt.timedelta(days=200)).strftime("%Y-%m-%d")
-    raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}").decode()
+    raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}",
+                timeout=60, tries=2, ua=BROWSER_UA).decode()
     rows = list(csv.reader(io.StringIO(raw)))
     pts = []
     for r in rows[1:]:
@@ -301,6 +304,27 @@ def fred(series):
         except ValueError:
             continue
     return pts
+
+
+TREASURY_COLS = {"DGS2": "2 Yr", "DGS10": "10 Yr", "DGS5": "5 Yr", "DGS30": "30 Yr"}
+
+
+def treasury(series):
+    """US Treasury par yield curve CSV (free, official). Fallback for FRED DGS* series."""
+    col = TREASURY_COLS[series]
+    pts = []
+    for year in sorted({NOW.year, (NOW - dt.timedelta(days=200)).year}):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+               f"daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve"
+               f"&field_tdr_date_value={year}&page&_format=csv")
+        rows = list(csv.DictReader(io.StringIO(fetch(url, timeout=45, ua=BROWSER_UA).decode("utf-8-sig"))))
+        for r in rows:
+            try:
+                d = dt.datetime.strptime(r["Date"], "%m/%d/%Y").strftime("%Y-%m-%d")
+                pts.append((d, float(r[col])))
+            except (KeyError, ValueError):
+                continue
+    return sorted(set(pts))
 
 
 def boe(series):
@@ -326,7 +350,16 @@ def market(cfg):
     out = []
     for m in cfg:
         try:
-            pts = fred(m["series"]) if m["src"] == "fred" else boe(m["series"])
+            src_name = "FRED (ICE BofA / US Treasury)" if m["src"] == "fred" else "Bank of England"
+            if m["src"] == "boe":
+                pts = boe(m["series"])
+            else:
+                try:
+                    pts = fred(m["series"])
+                except Exception:  # noqa: BLE001
+                    if m["series"] not in TREASURY_COLS:
+                        raise
+                    pts, src_name = treasury(m["series"]), "US Treasury"
             if len(pts) < 2:
                 raise RuntimeError("no data points")
             scale = m.get("scale", 1)
@@ -343,7 +376,7 @@ def market(cfg):
                 "why": m.get("why", ""), "asof": last_d, "value": last,
                 "chg1d": round(last - pts[-2][1], 3), "chg1w": round(last - back(7), 3),
                 "chg1m": round(last - back(30), 3),
-                "source": "FRED (ICE BofA / US Treasury)" if m["src"] == "fred" else "Bank of England",
+                "source": src_name,
                 "points": pts,
             })
             log("market", m["label"], True, f"{last} on {last_d}")

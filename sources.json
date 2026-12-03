@@ -1,105 +1,316 @@
 {
   "_readme": "Edit this file to change what DCM Daily pulls. Podcasts are found through the free Apple Podcasts lookup (by id, or by search term), or you can give a direct RSS 'feed'. News and watchlist items use free RSS feeds and Google News RSS searches. Market data uses free FRED and Bank of England CSV downloads.",
-
   "podcasts": [
-    { "id": "oddlots", "name": "Odd Lots", "apple_id": 1056200096, "search": "Odd Lots Bloomberg", "color": "#7c3aed",
-      "why": "Joe Weisenthal and Tracy Alloway on markets, credit plumbing and the economy. The best long-form finance pod for DCM context." },
-    { "id": "creditedge", "name": "The Credit Edge", "apple_id": 1674628050, "search": "The Credit Edge Bloomberg Intelligence", "color": "#0ea5e9",
-      "why": "Bloomberg Intelligence credit analysts on issuers, spreads and default risk. Pure credit." },
-    { "id": "ftnews", "name": "FT News Briefing", "apple_id": 1438449989, "search": "FT News Briefing", "color": "#f472b6",
-      "why": "Ten minutes every weekday morning. The fastest way to know what London is talking about." },
-    { "id": "thoughts", "name": "Thoughts on the Market", "search": "Thoughts on the Market Morgan Stanley", "color": "#22c55e",
-      "why": "Morgan Stanley strategists in about 5 minutes, often on credit strategy and corporate issuance." },
-    { "id": "unhedged", "name": "Unhedged", "search": "Unhedged Financial Times", "color": "#f59e0b",
-      "why": "FT markets columnists arguing about what matters this week. Good for opinions you can repeat in interviews." },
-    { "id": "daybreak", "name": "Bloomberg Daybreak: Europe", "search": "Bloomberg Daybreak Europe Edition", "color": "#ef4444",
-      "why": "A short European morning markets rundown, useful on the commute in." },
-    { "id": "gsexchanges", "name": "Goldman Sachs Exchanges", "search": "Goldman Sachs Exchanges", "color": "#14b8a6",
-      "why": "Goldman's bankers and strategists on capital markets, M&A financing and macro." },
-    { "id": "moneytalks", "name": "Money Talks (The Economist)", "search": "Money Talks from The Economist", "color": "#e11d48",
-      "why": "Weekly economics and markets discussion from The Economist." }
+    {
+      "id": "oddlots",
+      "name": "Odd Lots",
+      "apple_id": 1056200096,
+      "search": "Odd Lots Bloomberg",
+      "color": "#7c3aed",
+      "why": "Joe Weisenthal and Tracy Alloway on markets, credit plumbing and the economy. The best long-form finance pod for DCM context."
+    },
+    {
+      "id": "creditedge",
+      "name": "The Credit Edge",
+      "apple_id": 1674628050,
+      "search": "The Credit Edge Bloomberg Intelligence",
+      "color": "#0ea5e9",
+      "why": "Bloomberg Intelligence credit analysts on issuers, spreads and default risk. Pure credit."
+    },
+    {
+      "id": "ftnews",
+      "name": "FT News Briefing",
+      "apple_id": 1438449989,
+      "search": "FT News Briefing",
+      "color": "#f472b6",
+      "why": "Ten minutes every weekday morning. The fastest way to know what London is talking about."
+    },
+    {
+      "id": "thoughts",
+      "name": "Thoughts on the Market",
+      "search": "Thoughts on the Market Morgan Stanley",
+      "color": "#22c55e",
+      "why": "Morgan Stanley strategists in about 5 minutes, often on credit strategy and corporate issuance."
+    },
+    {
+      "id": "unhedged",
+      "name": "Unhedged",
+      "search": "Unhedged Financial Times",
+      "color": "#f59e0b",
+      "why": "FT markets columnists arguing about what matters this week. Good for opinions you can repeat in interviews."
+    },
+    {
+      "id": "daybreak",
+      "name": "Bloomberg Daybreak: Europe",
+      "search": "Bloomberg Daybreak Europe Edition",
+      "color": "#ef4444",
+      "why": "A short European morning markets rundown, useful on the commute in."
+    },
+    {
+      "id": "gsexchanges",
+      "name": "Goldman Sachs Exchanges",
+      "search": "Goldman Sachs Exchanges",
+      "color": "#14b8a6",
+      "why": "Goldman's bankers and strategists on capital markets, M&A financing and macro."
+    },
+    {
+      "id": "moneytalks",
+      "name": "Money Talks (The Economist)",
+      "search": "Money Talks from The Economist",
+      "color": "#e11d48",
+      "why": "Weekly economics and markets discussion from The Economist."
+    }
   ],
-
   "news": [
-    { "id": "dcm", "title": "DCM & new issues", "emoji": "🏦", "color": "#8b5cf6",
+    {
+      "id": "dcm",
+      "title": "DCM & new issues",
+      "emoji": "🏦",
+      "color": "#8b5cf6",
       "sources": [
-        { "type": "gnews", "q": "site:globalcapital.com" },
-        { "type": "gnews", "q": "site:ifre.com" },
-        { "type": "gnews", "q": "\"bond sale\" OR \"bond deal\" OR \"debt offering\" billion" },
-        { "type": "gnews", "q": "\"orderbook\" OR \"order book\" bonds priced" }
-      ] },
-    { "id": "credit", "title": "Credit markets", "emoji": "📈", "color": "#06b6d4",
+        {
+          "type": "gnews",
+          "q": "site:ifre.com"
+        },
+        {
+          "type": "gnews",
+          "q": "\"bond sale\" OR \"bond deal\" OR \"debt offering\" billion"
+        },
+        {
+          "type": "gnews",
+          "q": "\"orderbook\" OR \"order book\" bonds priced"
+        }
+      ]
+    },
+    {
+      "id": "credit",
+      "title": "Credit markets",
+      "emoji": "📈",
+      "color": "#06b6d4",
       "sources": [
-        { "type": "rss", "name": "FT Bonds", "url": "https://www.ft.com/bonds?format=rss" },
-        { "type": "rss", "name": "CNBC Bonds", "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html" },
-        { "type": "gnews", "q": "\"credit spreads\" OR \"corporate bonds\" OR \"investment-grade\"" },
-        { "type": "gnews", "q": "\"high-yield\" OR \"junk bonds\" OR \"leveraged loans\"" }
-      ] },
-    { "id": "rates", "title": "Rates & central banks", "emoji": "🏛️", "color": "#f59e0b",
+        {
+          "type": "rss",
+          "name": "FT Bonds",
+          "url": "https://www.ft.com/bonds?format=rss"
+        },
+        {
+          "type": "rss",
+          "name": "CNBC Bonds",
+          "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html"
+        },
+        {
+          "type": "gnews",
+          "q": "\"credit spreads\" OR \"corporate bonds\" OR \"investment-grade\""
+        },
+        {
+          "type": "gnews",
+          "q": "\"high-yield\" OR \"junk bonds\" OR \"leveraged loans\""
+        }
+      ]
+    },
+    {
+      "id": "rates",
+      "title": "Rates & central banks",
+      "emoji": "🏛️",
+      "color": "#f59e0b",
       "sources": [
-        { "type": "rss", "name": "Bank of England", "url": "https://www.bankofengland.co.uk/rss/news" },
-        { "type": "rss", "name": "ECB", "url": "https://www.ecb.europa.eu/rss/press.html" },
-        { "type": "gnews", "q": "gilts OR \"gilt yields\" OR \"Bank of England\" rates" },
-        { "type": "gnews", "q": "Treasuries yields Fed OR ECB" }
-      ] },
-    { "id": "banks", "title": "Banks & Citi", "emoji": "🌐", "color": "#22c55e",
+        {
+          "type": "rss",
+          "name": "Bank of England",
+          "url": "https://www.bankofengland.co.uk/rss/news"
+        },
+        {
+          "type": "rss",
+          "name": "ECB",
+          "url": "https://www.ecb.europa.eu/rss/press.html"
+        },
+        {
+          "type": "gnews",
+          "q": "gilts OR \"gilt yields\" OR \"Bank of England\" rates"
+        },
+        {
+          "type": "gnews",
+          "q": "Treasuries yields Fed OR ECB"
+        }
+      ]
+    },
+    {
+      "id": "banks",
+      "title": "Banks & Citi",
+      "emoji": "🌐",
+      "color": "#22c55e",
       "sources": [
-        { "type": "gnews", "q": "Citigroup OR \"Citi\" bank debt capital markets OR bonds OR bookrunner" },
-        { "type": "gnews", "q": "\"investment banking\" fees OR \"league table\" debt underwriting" }
-      ] },
-    { "id": "macro", "title": "Markets & macro", "emoji": "🌍", "color": "#ec4899",
+        {
+          "type": "gnews",
+          "q": "Citigroup OR \"Citi\" bank debt capital markets OR bonds OR bookrunner"
+        },
+        {
+          "type": "gnews",
+          "q": "\"investment banking\" fees OR \"league table\" debt underwriting"
+        }
+      ]
+    },
+    {
+      "id": "macro",
+      "title": "Markets & macro",
+      "emoji": "🌍",
+      "color": "#ec4899",
       "sources": [
-        { "type": "rss", "name": "Bloomberg Markets", "url": "https://feeds.bloomberg.com/markets/news.rss" },
-        { "type": "rss", "name": "FT Global Economy", "url": "https://www.ft.com/global-economy?format=rss" },
-        { "type": "rss", "name": "CNBC Finance", "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html" }
-      ] }
+        {
+          "type": "rss",
+          "name": "Bloomberg Markets",
+          "url": "https://feeds.bloomberg.com/markets/news.rss"
+        },
+        {
+          "type": "rss",
+          "name": "FT Global Economy",
+          "url": "https://www.ft.com/global-economy?format=rss"
+        },
+        {
+          "type": "rss",
+          "name": "CNBC Finance",
+          "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html"
+        }
+      ]
+    }
   ],
-
   "new_issues": [
-    { "type": "gnews", "q": "\"announces pricing\" notes offering" },
-    { "type": "gnews", "q": "\"prices\" \"senior notes\" offering" },
-    { "type": "gnews", "q": "\"prices\" bonds \"billion\" tranche OR tranches" }
+    {
+      "type": "gnews",
+      "q": "\"announces pricing\" notes offering"
+    },
+    {
+      "type": "gnews",
+      "q": "\"prices\" \"senior notes\" offering"
+    },
+    {
+      "type": "gnews",
+      "q": "\"prices\" \"notes due\""
+    }
   ],
-
   "watchlist": [
-    { "id": "ai", "title": "AI & hyperscaler mega-deals", "emoji": "🤖", "color": "#8b5cf6",
+    {
+      "id": "ai",
+      "title": "AI & hyperscaler mega-deals",
+      "emoji": "🤖",
+      "color": "#8b5cf6",
       "why": "Meta, Oracle, Alphabet, Amazon and Microsoft are funding data centres with record bond sales. Watch deal size, order books and whether new-issue concessions widen.",
-      "q": "(Meta OR Oracle OR Alphabet OR Amazon OR Microsoft OR CoreWeave) bond sale OR bonds" },
-    { "id": "gilts", "title": "UK gilts & the BoE", "emoji": "🇬🇧", "color": "#ef4444",
+      "q": "(Meta OR Oracle OR Alphabet OR Amazon OR Microsoft OR CoreWeave) (\"bond sale\" OR \"bond deal\" OR \"bond offering\")"
+    },
+    {
+      "id": "gilts",
+      "title": "UK gilts & the BoE",
+      "emoji": "🇬🇧",
+      "color": "#ef4444",
       "why": "Gilt yields set the base rate for every sterling deal you'll work on in London. Watch auctions, BoE decisions and fiscal news.",
-      "q": "gilt auction OR \"gilt yields\" OR \"Debt Management Office\"" },
-    { "id": "citi", "title": "Citi's own deals & funding", "emoji": "🔷", "color": "#0ea5e9",
+      "q": "\"gilt auction\" OR \"gilt yields\" OR \"gilt market\" OR \"Debt Management Office\""
+    },
+    {
+      "id": "citi",
+      "title": "Citi's own deals & funding",
+      "emoji": "🔷",
+      "color": "#0ea5e9",
       "why": "Know what your future employer is leading and how Citi itself funds. Great interview material.",
-      "q": "Citigroup bond OR Citi bookrunner OR \"Citi\" lead manager bond" },
-    { "id": "ssa", "title": "SSA: EU, KfW, EIB, sovereigns", "emoji": "🇪🇺", "color": "#2563eb",
+      "q": "Citigroup (\"bond sale\" OR bookrunner OR \"debt capital markets\" OR \"debt underwriting\")"
+    },
+    {
+      "id": "ssa",
+      "title": "SSA: EU, KfW, EIB, sovereigns",
+      "emoji": "🇪🇺",
+      "color": "#2563eb",
       "why": "Supranationals, sub-sovereigns and agencies are the core of European syndicated issuance. Huge, frequent, and a common placement desk.",
-      "q": "\"European Union\" bond syndication OR EIB bond OR KfW bond OR \"sovereign bond\" syndicated" },
-    { "id": "green", "title": "Green & sustainable bonds", "emoji": "🌱", "color": "#16a34a",
+      "q": "(EIB OR KfW OR \"European Union\" OR \"World Bank\" OR supranational) (\"bond sale\" OR syndication OR \"benchmark bond\")"
+    },
+    {
+      "id": "green",
+      "title": "Green & sustainable bonds",
+      "emoji": "🌱",
+      "color": "#16a34a",
       "why": "ESG-labelled issuance is a big DCM product line. Watch for greenium debates and new frameworks.",
-      "q": "\"green bond\" OR \"sustainability-linked bond\" OR \"social bond\" issue" },
-    { "id": "hy", "title": "High yield & leveraged finance", "emoji": "⚡", "color": "#f97316",
+      "q": "\"green bond\" OR \"sustainability-linked bond\" OR \"social bond\" issue"
+    },
+    {
+      "id": "hy",
+      "title": "High yield & leveraged finance",
+      "emoji": "⚡",
+      "color": "#f97316",
       "why": "Junk bonds and LBO financing show risk appetite. When HY is open, credit is wide open.",
-      "q": "\"high-yield bond\" OR \"junk bond\" sale OR LBO financing" },
-    { "id": "fig", "title": "Bank capital: AT1, Tier 2, senior", "emoji": "🧱", "color": "#a855f7",
+      "q": "\"high-yield bond\" OR \"junk bond\" OR \"junk bonds\" OR \"leveraged buyout\" financing"
+    },
+    {
+      "id": "fig",
+      "title": "Bank capital: AT1, Tier 2, senior",
+      "emoji": "🧱",
+      "color": "#a855f7",
       "why": "Banks are some of the biggest issuers. AT1 and Tier 2 deals show how investors price bank risk.",
-      "q": "AT1 OR \"additional tier 1\" OR \"Tier 2\" bank bond" },
-    { "id": "sterling", "title": "Sterling corporate market", "emoji": "💷", "color": "#db2777",
+      "q": "\"AT1\" bonds OR \"additional tier 1\" OR \"Tier 2 notes\" OR \"Tier 2 bonds\""
+    },
+    {
+      "id": "sterling",
+      "title": "Sterling corporate market",
+      "emoji": "💷",
+      "color": "#db2777",
       "why": "The sterling credit market is smaller and quirkier than dollars or euros. Reverse Yankees and UK corporates live here.",
-      "q": "\"sterling bond\" OR \"sterling-denominated\" OR \"reverse Yankee\"" }
+      "q": "(\"sterling bond\" OR \"sterling bonds\" OR \"sterling notes\" OR \"reverse Yankee\") -fund -Inc -Acc"
+    }
   ],
-
   "market": [
-    { "id": "ust2", "label": "US 2Y Treasury", "src": "fred", "series": "DGS2", "unit": "%", "color": "#60a5fa",
-      "why": "Tracks where markets expect Fed policy over the next two years." },
-    { "id": "ust10", "label": "US 10Y Treasury", "src": "fred", "series": "DGS10", "unit": "%", "color": "#3b82f6",
-      "why": "The global benchmark. Most USD corporate bonds are priced as a spread over Treasuries." },
-    { "id": "gilt10", "label": "UK 10Y gilt", "src": "boe", "series": "IUDMNPY", "unit": "%", "color": "#ef4444",
-      "why": "Benchmark for sterling deals. Sterling corporates price over gilts." },
-    { "id": "usig", "label": "US IG spread (OAS)", "src": "fred", "series": "BAMLC0A0CM", "unit": "bp", "scale": 100, "color": "#8b5cf6",
-      "why": "Extra yield investors demand for investment-grade US corporates over Treasuries. Tighter means cheaper funding and more issuance." },
-    { "id": "ushy", "label": "US HY spread (OAS)", "src": "fred", "series": "BAMLH0A0HYM2", "unit": "bp", "scale": 100, "color": "#f97316",
-      "why": "The same for junk bonds. Moves faster than IG and signals risk appetite." },
-    { "id": "euhy", "label": "Euro HY spread (OAS)", "src": "fred", "series": "BAMLHE00EHYIOAS", "unit": "bp", "scale": 100, "color": "#ec4899",
-      "why": "European high-yield risk appetite, relevant for EMEA leveraged finance." }
+    {
+      "id": "ust2",
+      "label": "US 2Y Treasury",
+      "src": "fred",
+      "series": "DGS2",
+      "unit": "%",
+      "color": "#60a5fa",
+      "why": "Tracks where markets expect Fed policy over the next two years."
+    },
+    {
+      "id": "ust10",
+      "label": "US 10Y Treasury",
+      "src": "fred",
+      "series": "DGS10",
+      "unit": "%",
+      "color": "#3b82f6",
+      "why": "The global benchmark. Most USD corporate bonds are priced as a spread over Treasuries."
+    },
+    {
+      "id": "gilt10",
+      "label": "UK 10Y gilt",
+      "src": "boe",
+      "series": "IUDMNPY",
+      "unit": "%",
+      "color": "#ef4444",
+      "why": "Benchmark for sterling deals. Sterling corporates price over gilts."
+    },
+    {
+      "id": "usig",
+      "label": "US IG spread (OAS)",
+      "src": "fred",
+      "series": "BAMLC0A0CM",
+      "unit": "bp",
+      "scale": 100,
+      "color": "#8b5cf6",
+      "why": "Extra yield investors demand for investment-grade US corporates over Treasuries. Tighter means cheaper funding and more issuance."
+    },
+    {
+      "id": "ushy",
+      "label": "US HY spread (OAS)",
+      "src": "fred",
+      "series": "BAMLH0A0HYM2",
+      "unit": "bp",
+      "scale": 100,
+      "color": "#f97316",
+      "why": "The same for junk bonds. Moves faster than IG and signals risk appetite."
+    },
+    {
+      "id": "euhy",
+      "label": "Euro HY spread (OAS)",
+      "src": "fred",
+      "series": "BAMLHE00EHYIOAS",
+      "unit": "bp",
+      "scale": 100,
+      "color": "#ec4899",
+      "why": "European high-yield risk appetite, relevant for EMEA leveraged finance."
+    }
   ]
 }
