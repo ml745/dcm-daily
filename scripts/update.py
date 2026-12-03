@@ -335,6 +335,10 @@ def treasury_rows():
     """US Treasury daily par yield curve, official XML feed (free). Last ~6 months."""
     if _treasury_cache:
         return _treasury_cache
+    try:
+        return treasury_csv_rows()
+    except Exception as e:  # noqa: BLE001
+        print(f"Treasury CSV failed ({e}), trying XML", file=sys.stderr)
     months, d = [], NOW.date().replace(day=1)
     for _ in range(6):
         months.append(d.strftime("%Y%m"))
@@ -350,6 +354,26 @@ def treasury_rows():
             date = vals.get("NEW_DATE", "")[:10]
             if date:
                 _treasury_cache[date] = vals
+    return _treasury_cache
+
+
+CSV_COLS = {"BC_2YEAR": "2 Yr", "BC_5YEAR": "5 Yr", "BC_10YEAR": "10 Yr", "BC_30YEAR": "30 Yr"}
+
+
+def treasury_csv_rows():
+    for year in sorted({NOW.year, (NOW - dt.timedelta(days=200)).year}):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+               f"daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve"
+               f"&field_tdr_date_value={year}&submit=time+series+1")
+        text_ = fetch(url, timeout=45, tries=2, ua=BROWSER_UA).decode("utf-8-sig")
+        for r in csv.DictReader(io.StringIO(text_)):
+            try:
+                date = dt.datetime.strptime(r["Date"], "%m/%d/%Y").strftime("%Y-%m-%d")
+            except (KeyError, ValueError):
+                continue
+            _treasury_cache[date] = {k: r.get(v, "") for k, v in CSV_COLS.items()}
+    if not _treasury_cache:
+        raise RuntimeError("empty CSV")
     return _treasury_cache
 
 
