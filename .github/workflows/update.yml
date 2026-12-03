@@ -50,7 +50,12 @@ jobs:
       - name: Build site folder
         run: |
           mkdir -p _site
-          cp -r index.html styles.css app.js sw.js manifest.webmanifest .nojekyll icons data _site/
+          cp -r index.html styles.css app.js sw.js manifest.webmanifest glossary.json .nojekyll icons data vendor _site/
+      - name: Record the spoken briefing with a natural voice
+        continue-on-error: true
+        run: |
+          pip install --quiet edge-tts==7.4.2
+          python scripts/briefing.py _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

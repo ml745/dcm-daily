@@ -35,39 +35,8 @@
   };
   const ext = (href) => `href="${esc(href)}" target="_blank" rel="noopener"`;
 
-  // ---------- glossary: term of the day ----------
-  const GLOSSARY = [
-    ["New issue concession (NIC)", "The extra yield a new bond offers over the issuer's existing bonds trading in the secondary market. It's the 'discount' that pulls investors into a new deal.", "If a deal prices with a negative NIC, what does that tell you about demand?"],
-    ["Initial price thoughts (IPTs)", "The first indicative spread or yield the syndicate desk announces when a deal opens. Guidance then tightens as the order book builds.", "Why do books usually tighten from IPTs to final pricing?"],
-    ["Oversubscription / book cover", "Total orders divided by deal size. A $1bn deal with a $4bn book is 4x covered.", "Is a very high cover always good for the issuer?"],
-    ["Option-adjusted spread (OAS)", "The yield spread of a bond over government bonds, adjusted for any embedded options like calls. Index OAS is how the market tracks credit risk premium.", "What would make IG OAS tighten?"],
-    ["Mid-swaps (MS)", "The benchmark most euro and many sterling corporate and FIG bonds are priced against: e.g. 'MS+95bp'.", "Why do euro deals price over mid-swaps and dollar deals over Treasuries?"],
-    ["Reverse Yankee", "A US company issuing bonds in euros or sterling rather than dollars, often to tap cheaper funding or match foreign assets.", "When does a reverse Yankee make sense for a US issuer?"],
-    ["Bookrunner vs co-manager", "Bookrunners run the order book and allocations and earn most of the fee. Co-managers are smaller roles that help distribution.", "How does a bank win a bookrunner mandate?"],
-    ["Mandate announcement", "The public 'Issuer X has mandated banks A, B, C' screen message that usually precedes investor calls and a deal.", "What's typically in a mandate announcement?"],
-    ["Roadshow / investor calls", "Meetings where the issuer explains its credit story to investors before a debut or unusual deal.", "Why would a frequent issuer skip a roadshow?"],
-    ["Tenor", "The time until a bond matures (e.g. 5-year, 10-year). Issuers pick tenors to match their funding needs and investor demand.", "Why might an issuer choose a 30-year over a 10-year?"],
-    ["Make-whole call", "A clause letting the issuer repay early by paying investors the present value of remaining payments, discounted at government yield plus a small spread.", "Why is a make-whole call friendly to investors?"],
-    ["Covenants", "Promises in the bond terms that restrict the issuer. HY bonds have many (debt limits, asset sale rules); IG bonds have few.", "Why do IG investors accept so few covenants?"],
-    ["Investment grade vs high yield", "IG is rated BBB-/Baa3 or higher; HY (junk) is below. The line matters because many funds can only hold IG.", "What is a 'fallen angel'?"],
-    ["SSA", "Sovereigns, supranationals and agencies: e.g. the EU, EIB, KfW, World Bank. Huge, frequent issuers and a core European DCM franchise.", "Why are SSA deals priced so tightly?"],
-    ["FIG", "Financial institutions group: banks, insurers and asset managers. Banks issue senior preferred, senior non-preferred, Tier 2 and AT1 debt.", "Why does a bank issue AT1?"],
-    ["AT1 (Additional Tier 1)", "Perpetual bank bonds that can be written down or converted to equity if capital falls too low. High yield, high risk; Credit Suisse's 2023 write-off is the famous case.", "What did the Credit Suisse AT1 write-down teach the market?"],
-    ["Green bond", "A bond whose proceeds go to eligible environmental projects under a published framework, usually aligned with ICMA's Green Bond Principles.", "What is the 'greenium' and does it exist?"],
-    ["Sustainability-linked bond", "A bond whose coupon steps up if the issuer misses stated sustainability targets. Proceeds can be used for anything.", "How does an SLB differ from a green bond?"],
-    ["Rule 144A / Reg S", "US private placement rules. 144A lets issuers sell to large US institutions without full SEC registration; Reg S covers sales outside the US.", "Why do many European issuers sell 144A/Reg S dollar bonds?"],
-    ["Yankee bond", "A dollar bond sold in the US by a non-US issuer.", "Why would a European bank issue Yankees?"],
-    ["Liability management", "Tender offers, exchanges and buybacks an issuer uses to reshape its debt, often alongside a new issue.", "Why pair a tender offer with a new bond?"],
-    ["Rating agencies", "S&P, Moody's and Fitch. Ratings drive pricing and which investors can buy. DCM teams often work with rating advisory colleagues.", "How might a downgrade change an issuer's funding plan?"],
-    ["Debut issuer", "A company issuing public bonds for the first time. Needs ratings, documentation, a roadshow and usually pays a bigger concession.", "What makes a debut deal harder to execute?"],
-    ["Spread vs yield", "Yield is the total return; spread is the extra yield over a benchmark. Issuers care about the all-in yield, investors often think in spread.", "If Treasuries rally 20bp and spreads widen 10bp, what happens to an issuer's all-in cost?"],
-    ["Primary vs secondary market", "Primary is where new bonds are sold to investors; secondary is where existing bonds trade. New-issue pricing is set off secondary levels.", "How does secondary performance after a deal reflect on the bookrunners?"],
-    ["Hybrid capital", "Deeply subordinated corporate bonds that rating agencies treat partly as equity. Used by utilities and telcos to protect ratings.", "Why would a utility issue a hybrid?"],
-    ["Medium-term note (MTN) programme", "A shelf framework that lets frequent issuers launch bonds quickly using pre-agreed documentation.", "Why do frequent issuers keep an MTN programme?"],
-    ["Fixed vs floating rate (FRN)", "Fixed bonds pay a set coupon; FRNs pay a benchmark (like SOFR or SONIA) plus a margin. FRN demand rises when rates are expected to stay high.", "When would investors prefer FRNs?"],
-    ["Pricing day timeline", "Typical day: mandate and IPTs in the morning, books open, guidance revised, books close, final terms set, then allocations and pricing in the afternoon.", "Walk through a deal day in 60 seconds."],
-    ["League tables", "Rankings of banks by volume of deals led, compiled by Dealogic, LSEG and Bloomberg. Banks use them to pitch for mandates.", "Why do league tables matter to clients?"],
-  ];
+  // ---------- glossary (glossary.json): term of the day + tap-to-explain ----------
+  let GLOSSARY = [];
 
   // ---------- state ----------
   let DATA = null;
@@ -87,6 +56,9 @@
       const res = await fetch("data/latest.json?t=" + (force ? Date.now() : Math.floor(Date.now() / 600000)), { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
       DATA = await res.json();
+      if (!GLOSSARY.length) {
+        try { GLOSSARY = await (await fetch("glossary.json")).json(); } catch { /* offline */ }
+      }
       const g = new Date(DATA.generated);
       $("#updated").textContent = "Updated " + g.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
       if (force) toast("Up to date");
@@ -130,7 +102,8 @@
   const termToday = () => {
     const start = new Date(new Date().getFullYear(), 0, 0);
     const day = Math.floor((Date.now() - start) / 86400000);
-    return GLOSSARY[day % GLOSSARY.length];
+    const pool = GLOSSARY.filter((g) => g.ask);
+    return pool.length ? pool[day % pool.length] : { term: "", def: "", ask: "" };
   };
 
   // ---------- render pieces ----------
@@ -144,7 +117,10 @@
         <div class="m">${esc(it.publisher || "")}${it.publisher ? " · " : ""}${ago(it.date)}</div>
         ${it.summary ? `<div class="sum">${esc(it.summary)}</div>` : ""}
       </a>
-      <button class="save ${on ? "on" : ""}" data-save="${esc(key)}" aria-label="Save for later">${on ? "★" : "☆"}</button>
+      <div class="acts">
+        <button class="save ${on ? "on" : ""}" data-save="${esc(key)}" aria-label="Save for later">${on ? "★" : "☆"}</button>
+        <button class="xpl" data-explain="${esc(key)}" aria-label="Explain this story">✨</button>
+      </div>
     </div>`;
   };
 
@@ -172,7 +148,7 @@
     const dcm = (DATA.news || []).find((s) => s.id === "dcm");
     const top = (dcm?.items || []).slice(0, 5);
     const issues = (DATA.new_issues || []).slice(0, 4);
-    const [term, def, ask] = termToday();
+    const { term, def, ask } = termToday();
     const talk = issues[0] || top[0];
 
     view.innerHTML = `
@@ -196,12 +172,13 @@
           </div>`).join("")}</div>
       </section>` : ""}
 
-      <section class="card term">
+      ${term ? `<section class="card term">
         <div class="tag">Term of the day</div>
         <h3>${esc(term)}</h3>
         <p>${esc(def)}</p>
         <div class="ask">💬 Practise: ${esc(ask)}</div>
-      </section>
+        <div style="margin-top:10px"><button class="chip" data-askterm="${esc(term)}">✨ Explain more</button></div>
+      </section>` : ""}
 
       ${eps.length ? `<section>
         <div class="h2"><h2>Fresh episodes</h2><button class="more" data-go="listen">All →</button></div>
@@ -317,7 +294,7 @@
               <span class="chev">›</span>
             </summary>
             <div class="why">${esc(w.why)}</div>
-            ${w.items.map((it) => `<a class="hl" ${ext(it.link)}><div class="t">${esc(it.title)}</div><div class="m">${esc(it.publisher)} · ${ago(it.date)}</div></a>`).join("") || `<div class="why">Quiet this week.</div>`}
+            ${w.items.map((it) => `<div class="hl"><a ${ext(it.link)}><div class="t">${esc(it.title)}</div><div class="m">${esc(it.publisher)} · ${ago(it.date)}</div></a><button class="xpl" data-explain="${esc(it.link)}" aria-label="Explain this story">✨</button></div>`).join("") || `<div class="why">Quiet this week.</div>`}
           </details>`).join("")}</div>
       </section>
 
@@ -340,7 +317,19 @@
   const speeds = [1, 1.25, 1.5, 1.75, 2];
   let speed = store.get("speed", 1);
 
-  function findEp(url) { return allEpisodes().find((e) => e.audio === url); }
+  const briefingEp = () => {
+    const b = DATA && DATA.briefing;
+    if (!b || !b.audio || !store.get("natural", true)) return null;
+    return {
+      audio: b.audio + "?v=" + encodeURIComponent(b.generated || ""), title: "Today's DCM briefing", date: b.generated,
+      show: { name: "DCM Daily briefing", art: "icons/icon-512.png", color: "#db2777" },
+    };
+  };
+  function findEp(url) {
+    const b = briefingEp();
+    if (b && b.audio === url) return b;
+    return allEpisodes().find((e) => e.audio === url);
+  }
 
   function play(url) {
     if (current && current.audio === url) { audio.paused ? audio.play() : audio.pause(); return; }
@@ -424,14 +413,13 @@
     if (speaking) { stopSpeech(); render(); return; }
     audio.pause();
     speechSynthesis.cancel();
-    const voices = speechSynthesis.getVoices();
-    const voice = voices.find((v) => /en-GB/i.test(v.lang) && /Daniel|Serena|Kate|Google UK/i.test(v.name)) || voices.find((v) => /en-GB/i.test(v.lang));
+    const voice = pickVoice();
     // Split into sentences; iOS cuts off very long utterances
     const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p.trim());
       if (voice) u.voice = voice;
-      u.lang = "en-GB"; u.rate = 1.02;
+      u.lang = voice ? voice.lang : "en-GB"; u.rate = store.get("rate", 1);
       if (i === parts.length - 1) u.onend = () => { speaking = false; render(); };
       speechSynthesis.speak(u);
     });
@@ -455,15 +443,332 @@
     if (top.length) out.push("D C M headlines. " + top.map((i) => i.title.replace(/[.]$/, "") + ".").join(" "));
     const ep = allEpisodes()[0];
     if (ep) out.push(`Newest episode: ${ep.show.name}, ${ep.title}.`);
-    const [t, def] = termToday();
-    out.push(`Term of the day: ${t}. ${def}`);
+    const { term: t, def } = termToday();
+    if (t) out.push(`Term of the day: ${t}. ${def}`);
     out.push("That's it. Have a great day.");
     return out.join(" ");
   }
 
+  // ---------- voices ----------
+  function englishVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const q = (v) => (/premium|enhanced|natural|neural|siri/i.test(v.name) ? 0 : 1) + (/en-GB/i.test(v.lang) ? 0 : 0.5);
+    return speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => q(a) - q(b) || a.name.localeCompare(b.name));
+  }
+  function pickVoice() {
+    const all = englishVoices();
+    const want = store.get("voice", "");
+    return all.find((v) => v.voiceURI === want) || all.find((v) => /en-GB/i.test(v.lang)) || all[0] || null;
+  }
+
+  // ---------- bottom sheet ----------
+  const sheet = document.createElement("div");
+  sheet.className = "sheet-wrap"; sheet.hidden = true;
+  sheet.innerHTML = `<div class="sheet-bg" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="icon-btn sm close" data-close aria-label="Close">✕</button><div class="sheet-body"></div></div>`;
+  document.body.appendChild(sheet);
+  const sheetBody = $(".sheet-body", sheet);
+  function openSheet(html) {
+    sheetBody.innerHTML = html; sheet.hidden = false; document.body.classList.add("locked");
+    sheetBody.scrollTop = 0;
+  }
+  function closeSheet() { sheet.hidden = true; document.body.classList.remove("locked"); stopSpeech(); }
+  sheet.addEventListener("click", (ev) => { if (ev.target.closest("[data-close]")) closeSheet(); });
+
+  // ---------- glossary helpers ----------
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function findTerms(text) {
+    const found = [];
+    for (const g of GLOSSARY) {
+      const names = [g.term.replace(/\s*\(.*\)$/, ""), ...(g.aliases || [])];
+      const hit = names.some((n) => {
+        const cs = n.length <= 4 && n === n.toUpperCase(); // short acronyms: match case exactly
+        return new RegExp(`(^|[^A-Za-z])${reEsc(n)}([^A-Za-z]|$)`, cs ? "" : "i").test(text);
+      });
+      if (hit) found.push(g);
+    }
+    return found.slice(0, 8);
+  }
+  const termChips = (terms) => terms.length
+    ? `<div class="tchips">${terms.map((g) => `<button class="tchip" data-term="${esc(g.term)}">${esc(g.term)}</button>`).join("")}</div>`
+    : "";
+
+  // Minimal, safe markdown: escape first, then **bold** and "- " bullets
+  function md(text) {
+    const lines = esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/);
+    let html = "", inList = false;
+    for (const raw of lines) {
+      const l = raw.trim();
+      if (/^[-•*]\s+/.test(l)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${l.replace(/^[-•*]\s+/, "")}</li>`;
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        if (l) html += `<p>${l.replace(/^#+\s*/, "")}</p>`;
+      }
+    }
+    return html + (inList ? "</ul>" : "");
+  }
+
+  // ---------- Claude ----------
+  const MODELS = [
+    ["claude-opus-5-5", "Claude Opus 5.5 (best explanations)"],
+    ["claude-sonnet-5-5", "Claude Sonnet 5.5 (faster, cheaper)"],
+    ["claude-haiku-5-5", "Claude Haiku 5.5 (fastest, cheapest)"],
+  ];
+  const SYSTEM = `You explain finance news to Matty, a UK business student about to start a placement in the Debt Capital Markets (DCM) origination team at Citi in London.
+
+Write in plain British English, like a friendly senior analyst explaining over coffee. Keep it short: under 170 words unless Matty asks for more. Use short paragraphs and at most four bullet points. No headings. When you use a specialist term, explain it in a few words the first time.
+
+You only see the headline and sometimes a one-line summary, not the full article, because most sources are paywalled. Explain what the headline means and the likely context, but never invent specific facts that aren't given, such as deal sizes, spreads, banks involved or dates. If the answer depends on details you don't have, say so in one sentence.
+
+When it helps, finish with one line that starts "DCM angle:" saying why a DCM banker would care.`;
+
+  let AnthropicCls = null;
+  async function claudeClient() {
+    const key = store.get("apikey", "");
+    if (!key) throw Object.assign(new Error("No API key"), { code: "nokey" });
+    if (!AnthropicCls) ({ Anthropic: AnthropicCls } = await import("./vendor/anthropic-sdk-1.9.0.mjs"));
+    return new AnthropicCls({ apiKey: key, dangerouslyAllowBrowser: true });
+  }
+  function friendlyError(e) {
+    if (e.code === "nokey") return "nokey";
+    const A = AnthropicCls;
+    if (A && e instanceof A.AuthenticationError) return "Your API key was rejected. Check it in ⚙️ Settings.";
+    if (A && e instanceof A.PermissionDeniedError) return "This key doesn't have access to that model. Try another model in ⚙️ Settings.";
+    if (A && e instanceof A.RateLimitError) return "Too many requests for now. Wait a minute and try again.";
+    if (A && e instanceof A.APIConnectionError) return "Couldn't reach Claude. Check your connection.";
+    if (A && e instanceof A.APIError) return `Claude returned an error (${e.status ?? "unknown"}). Try again shortly.`;
+    return "Something went wrong. Try again.";
+  }
+  // conv: messages array (kept so follow-up questions have context). onText streams text as it arrives.
+  async function askClaude(conv, onText) {
+    const client = await claudeClient();
+    const model = store.get("model", "claude-opus-5-5");
+    const params = {
+      model, max_tokens: 2000, system: SYSTEM, messages: conv,
+      output_config: { effort: "low" }, // short explanatory answers: keep them quick
+    };
+    if (model !== "claude-haiku-5-5") {
+      // If a request is declined by a safety check, let the API retry it on a suitable fallback model
+      params.betas = ["server-side-fallback-2026-07-01"];
+      params.fallbacks = "default";
+    }
+    const stream = client.beta.messages.stream(params);
+    let text = "";
+    stream.on("text", (d) => { text += d; onText(text); });
+    const msg = await stream.finalMessage();
+    if (msg.stop_reason === "refusal") throw Object.assign(new Error("refused"), { code: "refusal" });
+    conv.push({ role: "assistant", content: msg.content }); // keep the full content for follow-ups
+    return msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  }
+
+  const cacheGet = (k) => store.get("xcache", {})[k];
+  function cacheSet(k, v) {
+    const c = store.get("xcache", {});
+    c[k] = v;
+    const keys = Object.keys(c);
+    if (keys.length > 120) keys.slice(0, keys.length - 120).forEach((x) => delete c[x]);
+    store.set("xcache", c);
+  }
+
+  const noKeyHtml = `<div class="nokey">
+      <b>Add your Claude API key to turn this on.</b>
+      <p>It's pay-as-you-go: a typical explanation costs around 1p on Claude Opus 5.5, less on Sonnet or Haiku. Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (add a few pounds of credit and set a monthly limit), then paste it in ⚙️ Settings.</p>
+      <button class="pill solid sm" id="goSettings">Open settings</button>
+    </div>`;
+
+  // ---------- explain a story ----------
+  function findStory(link) {
+    const all = [
+      ...(DATA.news || []).flatMap((s) => s.items), ...(DATA.new_issues || []),
+      ...(DATA.watchlist || []).flatMap((w) => w.items), ...Object.values(state.saved),
+    ];
+    return all.find((i) => i.link === link);
+  }
+  const ACTIONS = [
+    ["simple", "🧒 Explain simply", "Explain this story simply, as if I'm new to finance."],
+    ["dcm", "🏦 Why it matters for DCM", "Why does this matter for debt capital markets? What would an origination team at a bank like Citi take from it?"],
+    ["terms", "📖 Define the jargon", "List the specialist terms in this story and define each one in a single line."],
+    ["interview", "🎤 Turn it into an interview answer", "Give me a 30-second answer I could say in an interview if asked about this story. Keep it natural, not scripted."],
+  ];
+  let explainConv = null;
+
+  function openExplain(link) {
+    const it = findStory(link);
+    if (!it) return;
+    stopSpeech();
+    const terms = findTerms(`${it.title} ${it.summary || ""}`);
+    explainConv = null;
+    openSheet(`
+      <div class="xhead">
+        <div class="tag">✨ Explain this</div>
+        <h3>${esc(it.title)}</h3>
+        <div class="m">${esc(it.publisher || "")}${it.publisher ? " · " : ""}${ago(it.date)} · <a ${ext(it.link)}>Open article ↗</a></div>
+      </div>
+      ${terms.length ? `<div class="sub">Terms in this story <span>(tap for a quick definition)</span></div>${termChips(terms)}` : ""}
+      <div class="sub">Ask Claude</div>
+      <div class="xacts">${ACTIONS.map(([id, label]) => `<button class="chip" data-act="${id}">${label}</button>`).join("")}</div>
+      <div id="xout"></div>
+      <form id="xform" class="xform"><input id="xq" placeholder="Ask your own question about this story…" autocomplete="off"><button class="play-btn sm" aria-label="Ask">➤</button></form>
+      <div class="fine">Claude sees the headline${it.summary ? " and summary" : ""} only, not the full article.</div>
+    `);
+    const out = $("#xout", sheet);
+    const run = async (prompt, cacheKey) => {
+      const cached = cacheKey && cacheGet(cacheKey);
+      const block = document.createElement("div");
+      block.className = "answer";
+      block.innerHTML = `<div class="q">${esc(prompt)}</div><div class="a"><span class="dots">Thinking</span></div>`;
+      out.appendChild(block);
+      block.scrollIntoView({ behavior: "smooth", block: "start" });
+      const a = $(".a", block);
+      const finish = (text) => {
+        a.innerHTML = md(text) + termChips(findTerms(text).filter((g) => !terms.includes(g))) +
+          `<div class="arow"><button class="chip" data-speak>🔊 Read aloud</button></div>`;
+        $("[data-speak]", a).onclick = () => say(text.replace(/\*\*/g, ""));
+      };
+      if (cached) { finish(cached); return; }
+      if (!explainConv) {
+        explainConv = [{ role: "user", content: `Story headline: ${it.title}\nSource: ${it.publisher || "unknown"}${it.date ? ", " + new Date(it.date).toDateString() : ""}\nSummary: ${it.summary || "(none)"}\n\n${prompt}` }];
+      } else {
+        explainConv.push({ role: "user", content: prompt });
+      }
+      try {
+        const text = await askClaude(explainConv, (t) => { a.innerHTML = md(t); });
+        finish(text);
+        if (cacheKey && explainConv.length === 2) cacheSet(cacheKey, text);
+      } catch (e) {
+        explainConv.pop(); // drop the unanswered question so the conversation stays valid
+        if (!explainConv.length) explainConv = null;
+        const msg = e.code === "refusal" ? "Claude couldn't answer that one. Try rephrasing." : friendlyError(e);
+        a.innerHTML = msg === "nokey" ? noKeyHtml : `<p class="err">${esc(msg)}</p>`;
+        const go = $("#goSettings", a); if (go) go.onclick = openSettings;
+      }
+    };
+    sheet.querySelectorAll("[data-act]").forEach((b) => {
+      b.onclick = () => {
+        const [id, label, prompt] = ACTIONS.find((x) => x[0] === b.dataset.act);
+        run(prompt, `${link}|${id}|${store.get("model", "claude-opus-5-5")}`).then(() => {});
+        b.disabled = true; b.textContent = label;
+      };
+    });
+    $("#xform", sheet).onsubmit = (ev) => {
+      ev.preventDefault();
+      const q = $("#xq", sheet).value.trim();
+      if (!q) return;
+      $("#xq", sheet).value = "";
+      run(q, null);
+    };
+  }
+
+  // ---------- explain a term ----------
+  function openTerm(name, autoAsk) {
+    const g = GLOSSARY.find((x) => x.term === name);
+    stopSpeech();
+    openSheet(`
+      <div class="xhead"><div class="tag">📖 Glossary</div><h3>${esc(name)}</h3></div>
+      ${g ? `<div class="def">${esc(g.def)}</div>${g.ask ? `<div class="m" style="margin-top:8px">💬 Practise: ${esc(g.ask)}</div>` : ""}` : ""}
+      <div class="arow"><button class="chip" id="tSpeak">🔊 Read aloud</button><button class="chip" id="tMore">✨ Explain more with an example</button></div>
+      <div id="tout"></div>
+    `);
+    $("#tSpeak", sheet).onclick = () => say(`${name}. ${g ? g.def : ""}`);
+    const more = async () => {
+      const out = $("#tout", sheet);
+      $("#tMore", sheet).disabled = true;
+      const key = `term|${name}|${store.get("model", "claude-opus-5-5")}`;
+      const cached = cacheGet(key);
+      const show = (t) => {
+        out.innerHTML = `<div class="answer"><div class="a">${md(t)}<div class="arow"><button class="chip" data-speak>🔊 Read aloud</button></div></div></div>`;
+        $("[data-speak]", out).onclick = () => say(t.replace(/\*\*/g, ""));
+      };
+      if (cached) return show(cached);
+      out.innerHTML = `<div class="answer"><div class="a"><span class="dots">Thinking</span></div></div>`;
+      try {
+        const conv = [{ role: "user", content: `Explain the bond-market term "${name}" simply, with one short real-world style example of how it comes up on a DCM deal. ${g ? "Glossary definition for reference: " + g.def : ""}` }];
+        const t = await askClaude(conv, (x) => { $(".a", out).innerHTML = md(x); });
+        show(t); cacheSet(key, t);
+      } catch (e) {
+        const msg = e.code === "refusal" ? "Claude couldn't answer that one." : friendlyError(e);
+        out.innerHTML = msg === "nokey" ? noKeyHtml : `<p class="err">${esc(msg)}</p>`;
+        const go = $("#goSettings", out); if (go) go.onclick = openSettings;
+        $("#tMore", sheet).disabled = false;
+      }
+    };
+    $("#tMore", sheet).onclick = more;
+    if (autoAsk && store.get("apikey", "")) more();
+  }
+
+  // ---------- settings ----------
+  function openSettings() {
+    const voices = englishVoices();
+    const cur = pickVoice();
+    const hasKey = !!store.get("apikey", "");
+    const natural = store.get("natural", true);
+    const model = store.get("model", "claude-opus-5-5");
+    const b = DATA && DATA.briefing;
+    openSheet(`
+      <div class="xhead"><div class="tag">⚙️ Settings</div><h3>Voice and explanations</h3></div>
+
+      <div class="sub">🎙️ Morning briefing voice</div>
+      <label class="row-opt"><input type="checkbox" id="sNatural" ${natural ? "checked" : ""}>
+        <span><b>Natural AI voice</b><br><small>${b && b.audio ? `Recorded fresh with each update (${esc((b.voice || "").replace(/^en-GB-|Neural$/g, ""))}, a British neural voice).` : "Not available in today's update, so the phone voice is used instead."}</small></span></label>
+
+      <div class="sub">📱 Phone voice <span>(for reading stories and explanations aloud)</span></div>
+      ${voices.length ? `<select id="sVoice">${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select>` : `<div class="fine">No voices found in this browser.</div>`}
+      <label class="row-opt"><span style="flex:1">Speed</span><input type="range" id="sRate" min="0.8" max="1.4" step="0.05" value="${store.get("rate", 1)}"></label>
+      <button class="chip" id="sTest">🔊 Test voice</button>
+      <details class="tip"><summary>Get a much more natural phone voice (free)</summary>
+        <p><b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → pick a voice marked <i>Premium</i> or <i>Enhanced</i> (for example Jamie, Serena or Stephen) and download it. Then reopen this app and choose it above.</p>
+        <p><b>Android:</b> Settings → search “Text-to-speech” → Preferred engine: Speech Services by Google → ⚙️ → Install voice data → English (United Kingdom) → pick a voice.</p>
+      </details>
+
+      <div class="sub">✨ Explanations by Claude</div>
+      <div class="fine">Uses your own Anthropic API key, saved only on this phone. Pay-as-you-go, roughly 1p per explanation on Opus 5.5. Answers you've already had are saved, so reopening them is free. Set a monthly spend limit in the Claude Console to be safe.</div>
+      <input id="sKey" type="password" placeholder="${hasKey ? "Key saved ✓ (paste to replace)" : "Paste your API key (sk-ant-…)"}" autocomplete="off">
+      <select id="sModel">${MODELS.map(([id, label]) => `<option value="${id}" ${id === model ? "selected" : ""}>${label}</option>`).join("")}</select>
+      <div class="arow">
+        <button class="pill solid sm" id="sSave">Save</button>
+        ${hasKey ? `<button class="chip" id="sRemove">Remove key</button>` : ""}
+        <a class="chip" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key ↗</a>
+      </div>
+      <div id="sMsg" class="fine"></div>
+
+      <div class="sub">📖 Look up a term</div>
+      <input id="sSearch" placeholder="Search ${GLOSSARY.length} DCM terms, or ask about any term…" autocomplete="off">
+      <div id="sResults" class="tchips"></div>
+    `);
+    const vSel = $("#sVoice", sheet);
+    if (vSel) vSel.onchange = () => store.set("voice", vSel.value);
+    $("#sRate", sheet).oninput = (e) => store.set("rate", parseFloat(e.target.value));
+    $("#sNatural", sheet).onchange = (e) => store.set("natural", e.target.checked);
+    $("#sTest", sheet).onclick = () => { stopSpeech(); say("Morning Matty. Investment grade spreads are 94 basis points, and the books on today's deals look healthy."); };
+    $("#sModel", sheet).onchange = (e) => store.set("model", e.target.value);
+    $("#sSave", sheet).onclick = () => {
+      const k = $("#sKey", sheet).value.trim();
+      store.set("model", $("#sModel", sheet).value);
+      if (k) {
+        if (!/^sk-ant-/.test(k)) { $("#sMsg", sheet).textContent = "That doesn't look like an Anthropic key (they start with sk-ant-)."; return; }
+        store.set("apikey", k);
+      }
+      toast("Saved"); openSettings();
+    };
+    const rm = $("#sRemove", sheet);
+    if (rm) rm.onclick = () => { store.set("apikey", ""); toast("Key removed"); openSettings(); };
+    const search = $("#sSearch", sheet), res = $("#sResults", sheet);
+    search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      if (!q) { res.innerHTML = ""; return; }
+      const hits = GLOSSARY.filter((g) => g.term.toLowerCase().includes(q) || (g.aliases || []).some((a) => a.toLowerCase().includes(q))).slice(0, 10);
+      res.innerHTML = hits.map((g) => `<button class="tchip" data-term="${esc(g.term)}">${esc(g.term)}</button>`).join("") +
+        `<button class="tchip ask" id="sAsk">✨ Ask Claude about “${esc(search.value.trim())}”</button>`;
+      $("#sAsk", res).onclick = () => openTerm(search.value.trim(), true);
+    };
+  }
+  // Voices load asynchronously on some browsers
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
   // ---------- events ----------
   document.addEventListener("click", (ev) => {
-    const el = ev.target.closest("[data-tab],[data-go],[data-play],[data-show],[data-sec],[data-save],#brief,#readNews,#refresh");
+    const el = ev.target.closest("[data-tab],[data-go],[data-play],[data-show],[data-sec],[data-save],[data-explain],[data-askterm],[data-term],#brief,#readNews,#refresh,#settings");
     if (!el) return;
     if (el.dataset.tab || el.dataset.go) {
       state.tab = el.dataset.tab || el.dataset.go; store.set("tab", state.tab);
@@ -483,8 +788,17 @@
         if (it) state.saved[k] = { title: it.title, link: it.link, publisher: it.publisher, date: it.date, summary: it.summary };
       }
       store.set("saved", state.saved); render();
+    } else if (el.dataset.explain) {
+      ev.preventDefault(); openExplain(el.dataset.explain);
+    } else if (el.dataset.askterm) {
+      openTerm(el.dataset.askterm, true);
+    } else if (el.dataset.term) {
+      openTerm(el.dataset.term, false);
+    } else if (el.id === "settings") {
+      openSettings();
     } else if (el.id === "brief") {
-      say(briefingText());
+      const b = briefingEp();
+      if (b) play(b.audio); else say(briefingText());
     } else if (el.id === "readNews") {
       const items = [...view.querySelectorAll(".item .t")].slice(0, 10).map((n) => n.textContent.replace(/[.]$/, "") + ".");
       say(items.join(" "));

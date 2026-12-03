@@ -1,4 +1,6 @@
 {
+  "briefing_voice": "en-GB-SoniaNeural",
+  "_voice_options": "Other natural UK voices: en-GB-RyanNeural (male), en-GB-LibbyNeural, en-GB-MaisieNeural",
   "_readme": "Edit this file to change what DCM Daily pulls. Podcasts are found through the free Apple Podcasts lookup (by id, or by search term), or you can give a direct RSS 'feed'. News and watchlist items use free RSS feeds and Google News RSS searches. Market data uses free FRED and Bank of England CSV downloads.",
   "podcasts": [
     {

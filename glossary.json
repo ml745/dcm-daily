@@ -1,0 +1,725 @@
+[
+ {
+  "term": "New issue concession (NIC)",
+  "aliases": [
+   "new issue concession",
+   "new-issue concession",
+   "concession",
+   "NIC"
+  ],
+  "def": "The extra yield a new bond offers over the issuer's existing bonds trading in the secondary market. It's the 'discount' that pulls investors into a new deal.",
+  "ask": "If a deal prices with a negative NIC, what does that tell you about demand?"
+ },
+ {
+  "term": "Initial price thoughts (IPTs)",
+  "aliases": [
+   "initial price thoughts",
+   "IPTs",
+   "IPT",
+   "price guidance",
+   "guidance"
+  ],
+  "def": "The first indicative spread or yield the syndicate desk announces when a deal opens. Guidance then tightens as the order book builds.",
+  "ask": "Why do books usually tighten from IPTs to final pricing?"
+ },
+ {
+  "term": "Oversubscription / book cover",
+  "aliases": [
+   "oversubscribed",
+   "oversubscription",
+   "times covered",
+   "book cover",
+   "orderbook",
+   "order book",
+   "order books"
+  ],
+  "def": "Total orders divided by deal size. A $1bn deal with a $4bn book is 4x covered.",
+  "ask": "Is a very high cover always good for the issuer?"
+ },
+ {
+  "term": "Option-adjusted spread (OAS)",
+  "aliases": [
+   "option-adjusted spread",
+   "OAS",
+   "credit spread",
+   "credit spreads"
+  ],
+  "def": "The yield spread of a bond over government bonds, adjusted for any embedded options like calls. Index OAS is how the market tracks credit risk premium.",
+  "ask": "What would make IG OAS tighten?"
+ },
+ {
+  "term": "Mid-swaps (MS)",
+  "aliases": [
+   "mid-swaps",
+   "mid swaps",
+   "swap spread"
+  ],
+  "def": "The benchmark most euro and many sterling corporate and FIG bonds are priced against: e.g. 'MS+95bp'.",
+  "ask": "Why do euro deals price over mid-swaps and dollar deals over Treasuries?"
+ },
+ {
+  "term": "Reverse Yankee",
+  "aliases": [
+   "reverse Yankee",
+   "reverse Yankees"
+  ],
+  "def": "A US company issuing bonds in euros or sterling rather than dollars, often to tap cheaper funding or match foreign assets.",
+  "ask": "When does a reverse Yankee make sense for a US issuer?"
+ },
+ {
+  "term": "Bookrunner vs co-manager",
+  "aliases": [
+   "bookrunner",
+   "bookrunners",
+   "co-manager",
+   "lead manager",
+   "lead managers",
+   "joint lead"
+  ],
+  "def": "Bookrunners run the order book and allocations and earn most of the fee. Co-managers are smaller roles that help distribution.",
+  "ask": "How does a bank win a bookrunner mandate?"
+ },
+ {
+  "term": "Mandate announcement",
+  "aliases": [
+   "mandated",
+   "mandate",
+   "mandates"
+  ],
+  "def": "The public 'Issuer X has mandated banks A, B, C' screen message that usually precedes investor calls and a deal.",
+  "ask": "What's typically in a mandate announcement?"
+ },
+ {
+  "term": "Roadshow / investor calls",
+  "aliases": [
+   "roadshow",
+   "investor calls",
+   "investor meetings"
+  ],
+  "def": "Meetings where the issuer explains its credit story to investors before a debut or unusual deal.",
+  "ask": "Why would a frequent issuer skip a roadshow?"
+ },
+ {
+  "term": "Tenor",
+  "aliases": [
+   "tenor",
+   "tenors",
+   "maturity",
+   "maturities"
+  ],
+  "def": "The time until a bond matures (e.g. 5-year, 10-year). Issuers pick tenors to match their funding needs and investor demand.",
+  "ask": "Why might an issuer choose a 30-year over a 10-year?"
+ },
+ {
+  "term": "Make-whole call",
+  "aliases": [
+   "make-whole",
+   "make whole",
+   "callable"
+  ],
+  "def": "A clause letting the issuer repay early by paying investors the present value of remaining payments, discounted at government yield plus a small spread.",
+  "ask": "Why is a make-whole call friendly to investors?"
+ },
+ {
+  "term": "Covenants",
+  "aliases": [
+   "covenant",
+   "covenants",
+   "covenant-lite",
+   "cov-lite"
+  ],
+  "def": "Promises in the bond terms that restrict the issuer. HY bonds have many (debt limits, asset sale rules); IG bonds have few.",
+  "ask": "Why do IG investors accept so few covenants?"
+ },
+ {
+  "term": "Investment grade vs high yield",
+  "aliases": [
+   "investment grade",
+   "investment-grade",
+   "high yield",
+   "high-yield",
+   "junk",
+   "junk bond",
+   "junk bonds",
+   "fallen angel",
+   "fallen angels"
+  ],
+  "def": "IG is rated BBB-/Baa3 or higher; HY (junk) is below. The line matters because many funds can only hold IG.",
+  "ask": "What is a 'fallen angel'?"
+ },
+ {
+  "term": "SSA",
+  "aliases": [
+   "SSA",
+   "supranational",
+   "supranationals"
+  ],
+  "def": "Sovereigns, supranationals and agencies: e.g. the EU, EIB, KfW, World Bank. Huge, frequent issuers and a core European DCM franchise.",
+  "ask": "Why are SSA deals priced so tightly?"
+ },
+ {
+  "term": "FIG",
+  "aliases": [
+   "FIG",
+   "financial institutions"
+  ],
+  "def": "Financial institutions group: banks, insurers and asset managers. Banks issue senior preferred, senior non-preferred, Tier 2 and AT1 debt.",
+  "ask": "Why does a bank issue AT1?"
+ },
+ {
+  "term": "AT1 (Additional Tier 1)",
+  "aliases": [
+   "AT1",
+   "AT1s",
+   "additional tier 1",
+   "CoCo",
+   "CoCos",
+   "contingent convertible"
+  ],
+  "def": "Perpetual bank bonds that can be written down or converted to equity if capital falls too low. High yield, high risk; Credit Suisse's 2023 write-off is the famous case.",
+  "ask": "What did the Credit Suisse AT1 write-down teach the market?"
+ },
+ {
+  "term": "Green bond",
+  "aliases": [
+   "green bond",
+   "green bonds",
+   "greenium",
+   "use of proceeds"
+  ],
+  "def": "A bond whose proceeds go to eligible environmental projects under a published framework, usually aligned with ICMA's Green Bond Principles.",
+  "ask": "What is the 'greenium' and does it exist?"
+ },
+ {
+  "term": "Sustainability-linked bond",
+  "aliases": [
+   "sustainability-linked",
+   "SLB",
+   "SLBs"
+  ],
+  "def": "A bond whose coupon steps up if the issuer misses stated sustainability targets. Proceeds can be used for anything.",
+  "ask": "How does an SLB differ from a green bond?"
+ },
+ {
+  "term": "Rule 144A / Reg S",
+  "aliases": [
+   "144A",
+   "Reg S",
+   "Regulation S"
+  ],
+  "def": "US private placement rules. 144A lets issuers sell to large US institutions without full SEC registration; Reg S covers sales outside the US.",
+  "ask": "Why do many European issuers sell 144A/Reg S dollar bonds?"
+ },
+ {
+  "term": "Yankee bond",
+  "aliases": [
+   "Yankee bond",
+   "Yankee bonds"
+  ],
+  "def": "A dollar bond sold in the US by a non-US issuer.",
+  "ask": "Why would a European bank issue Yankees?"
+ },
+ {
+  "term": "Liability management",
+  "aliases": [
+   "tender offer",
+   "tender offers",
+   "liability management",
+   "buyback",
+   "exchange offer"
+  ],
+  "def": "Tender offers, exchanges and buybacks an issuer uses to reshape its debt, often alongside a new issue.",
+  "ask": "Why pair a tender offer with a new bond?"
+ },
+ {
+  "term": "Rating agencies",
+  "aliases": [
+   "Moody's",
+   "S&P",
+   "Fitch",
+   "downgrade",
+   "downgraded",
+   "credit rating",
+   "ratings"
+  ],
+  "def": "S&P, Moody's and Fitch. Ratings drive pricing and which investors can buy. DCM teams often work with rating advisory colleagues.",
+  "ask": "How might a downgrade change an issuer's funding plan?"
+ },
+ {
+  "term": "Debut issuer",
+  "aliases": [
+   "debut",
+   "inaugural",
+   "first-time issuer"
+  ],
+  "def": "A company issuing public bonds for the first time. Needs ratings, documentation, a roadshow and usually pays a bigger concession.",
+  "ask": "What makes a debut deal harder to execute?"
+ },
+ {
+  "term": "Spread vs yield",
+  "aliases": [
+   "spread",
+   "spreads",
+   "yield",
+   "yields"
+  ],
+  "def": "Yield is the total return; spread is the extra yield over a benchmark. Issuers care about the all-in yield, investors often think in spread.",
+  "ask": "If Treasuries rally 20bp and spreads widen 10bp, what happens to an issuer's all-in cost?"
+ },
+ {
+  "term": "Primary vs secondary market",
+  "aliases": [
+   "primary market",
+   "secondary market",
+   "secondary trading"
+  ],
+  "def": "Primary is where new bonds are sold to investors; secondary is where existing bonds trade. New-issue pricing is set off secondary levels.",
+  "ask": "How does secondary performance after a deal reflect on the bookrunners?"
+ },
+ {
+  "term": "Hybrid capital",
+  "aliases": [
+   "hybrid",
+   "hybrids",
+   "hybrid capital"
+  ],
+  "def": "Deeply subordinated corporate bonds that rating agencies treat partly as equity. Used by utilities and telcos to protect ratings.",
+  "ask": "Why would a utility issue a hybrid?"
+ },
+ {
+  "term": "Medium-term note (MTN) programme",
+  "aliases": [
+   "MTN",
+   "medium-term note",
+   "EMTN"
+  ],
+  "def": "A shelf framework that lets frequent issuers launch bonds quickly using pre-agreed documentation.",
+  "ask": "Why do frequent issuers keep an MTN programme?"
+ },
+ {
+  "term": "Fixed vs floating rate (FRN)",
+  "aliases": [
+   "FRN",
+   "FRNs",
+   "floating-rate",
+   "floating rate",
+   "SOFR",
+   "SONIA",
+   "Euribor"
+  ],
+  "def": "Fixed bonds pay a set coupon; FRNs pay a benchmark (like SOFR or SONIA) plus a margin. FRN demand rises when rates are expected to stay high.",
+  "ask": "When would investors prefer FRNs?"
+ },
+ {
+  "term": "Pricing day timeline",
+  "aliases": [
+   "priced",
+   "pricing"
+  ],
+  "def": "Typical day: mandate and IPTs in the morning, books open, guidance revised, books close, final terms set, then allocations and pricing in the afternoon.",
+  "ask": "Walk through a deal day in 60 seconds."
+ },
+ {
+  "term": "League tables",
+  "aliases": [
+   "league table",
+   "league tables",
+   "Dealogic"
+  ],
+  "def": "Rankings of banks by volume of deals led, compiled by Dealogic, LSEG and Bloomberg. Banks use them to pitch for mandates.",
+  "ask": "Why do league tables matter to clients?"
+ },
+ {
+  "term": "Gilt",
+  "aliases": [
+   "gilt",
+   "gilts",
+   "gilt yields",
+   "gilt auction"
+  ],
+  "def": "A UK government bond. Gilt yields are the base for pricing sterling bonds, the same way US Treasuries are for dollars.",
+  "ask": "What moves gilt yields, and why does that matter to a sterling issuer?"
+ },
+ {
+  "term": "Treasury (US)",
+  "aliases": [
+   "Treasury",
+   "Treasuries",
+   "T-bill",
+   "T-bills",
+   "10-year",
+   "2-year"
+  ],
+  "def": "A US government bond. Most dollar corporate bonds are priced as a spread over the Treasury with a similar maturity.",
+  "ask": "If Treasuries sell off, what happens to corporate issuance?"
+ },
+ {
+  "term": "Bund",
+  "aliases": [
+   "Bund",
+   "Bunds"
+  ],
+  "def": "A German government bond, the benchmark for the euro government market.",
+  "ask": null
+ },
+ {
+  "term": "Basis point (bp)",
+  "aliases": [
+   "basis point",
+   "basis points",
+   "bp",
+   "bps"
+  ],
+  "def": "One hundredth of a percent: 0.01%. A spread of 120bp means 1.20% above the benchmark.",
+  "ask": null
+ },
+ {
+  "term": "Coupon",
+  "aliases": [
+   "coupon",
+   "coupons"
+  ],
+  "def": "The fixed interest a bond pays each year, as a percentage of its face value.",
+  "ask": "Why is a coupon usually set close to the yield at pricing?"
+ },
+ {
+  "term": "Par / reoffer price",
+  "aliases": [
+   "par",
+   "reoffer",
+   "re-offer",
+   "issue price"
+  ],
+  "def": "Par is 100% of face value. The reoffer price is what investors pay at issue, often just below par.",
+  "ask": null
+ },
+ {
+  "term": "Senior unsecured",
+  "aliases": [
+   "senior unsecured",
+   "senior notes",
+   "senior bonds",
+   "senior debt"
+  ],
+  "def": "Debt that ranks ahead of subordinated debt but has no specific assets pledged. The standard investment-grade corporate bond.",
+  "ask": null
+ },
+ {
+  "term": "Secured debt",
+  "aliases": [
+   "secured",
+   "senior secured",
+   "first-lien",
+   "first lien",
+   "collateral"
+  ],
+  "def": "Debt backed by specific assets. Common in high yield and leveraged finance; investors recover more if the company defaults.",
+  "ask": null
+ },
+ {
+  "term": "Convertible bond",
+  "aliases": [
+   "convertible",
+   "convertibles",
+   "convertible notes",
+   "converts"
+  ],
+  "def": "A bond that can be turned into the issuer's shares. It pays a lower coupon in exchange for that equity upside. Usually handled by equity-linked teams, not DCM.",
+  "ask": null
+ },
+ {
+  "term": "Leveraged buyout (LBO)",
+  "aliases": [
+   "LBO",
+   "LBOs",
+   "leveraged buyout",
+   "buyout financing",
+   "private equity"
+  ],
+  "def": "A takeover funded mostly with debt, typically by private equity. The debt is raised as leveraged loans and high-yield bonds.",
+  "ask": null
+ },
+ {
+  "term": "Leveraged loan",
+  "aliases": [
+   "leveraged loan",
+   "leveraged loans",
+   "term loan",
+   "TLB",
+   "CLO",
+   "CLOs"
+  ],
+  "def": "A floating-rate loan to a sub-investment-grade company, often bought by CLO funds. Competes with high-yield bonds.",
+  "ask": null
+ },
+ {
+  "term": "Private credit",
+  "aliases": [
+   "private credit",
+   "direct lending",
+   "direct lender",
+   "direct lenders"
+  ],
+  "def": "Loans made by non-bank funds directly to companies, outside public markets. A growing rival to syndicated bonds and loans.",
+  "ask": "Why might a company choose private credit over a bond?"
+ },
+ {
+  "term": "Refinancing",
+  "aliases": [
+   "refinance",
+   "refinancing",
+   "refi",
+   "maturity wall"
+  ],
+  "def": "Raising new debt to repay debt that is coming due. A big driver of issuance when a maturity wall approaches.",
+  "ask": null
+ },
+ {
+  "term": "Capex funding",
+  "aliases": [
+   "capex",
+   "capital expenditure",
+   "data centre",
+   "data centres",
+   "data center",
+   "data centers"
+  ],
+  "def": "Borrowing to pay for big investments like factories or data centres. AI capex is now a major source of investment-grade supply.",
+  "ask": null
+ },
+ {
+  "term": "M&A financing",
+  "aliases": [
+   "acquisition financing",
+   "M&A financing",
+   "bridge loan",
+   "takeover"
+  ],
+  "def": "Debt raised to pay for an acquisition. Often a bank bridge loan first, then refinanced in the bond market.",
+  "ask": "How does a bridge loan get taken out with bonds?"
+ },
+ {
+  "term": "Jumbo deal",
+  "aliases": [
+   "jumbo",
+   "mega deal",
+   "mega-deal",
+   "multi-tranche",
+   "record deal"
+  ],
+  "def": "A very large bond sale, often split into several tranches with different maturities. Hyperscalers and M&A deals produce many of these.",
+  "ask": null
+ },
+ {
+  "term": "Tranche",
+  "aliases": [
+   "tranche",
+   "tranches"
+  ],
+  "def": "One slice of a bond deal with its own maturity, coupon or currency.",
+  "ask": null
+ },
+ {
+  "term": "Duration",
+  "aliases": [
+   "duration",
+   "rate sensitivity"
+  ],
+  "def": "How much a bond's price moves when yields change. Longer maturity means higher duration and more price risk.",
+  "ask": null
+ },
+ {
+  "term": "Yield curve",
+  "aliases": [
+   "yield curve",
+   "steepening",
+   "flattening",
+   "inverted curve",
+   "curve inversion"
+  ],
+  "def": "The line of yields across maturities. Its shape affects which tenors issuers choose.",
+  "ask": null
+ },
+ {
+  "term": "Quantitative tightening (QT)",
+  "aliases": [
+   "quantitative tightening",
+   "QT",
+   "quantitative easing",
+   "QE"
+  ],
+  "def": "Central banks shrinking their bond holdings, which adds supply for other investors to absorb.",
+  "ask": null
+ },
+ {
+  "term": "Bank Rate / policy rate",
+  "aliases": [
+   "Bank Rate",
+   "base rate",
+   "policy rate",
+   "rate hike",
+   "rate cut",
+   "rate hikes",
+   "rate cuts",
+   "MPC",
+   "FOMC"
+  ],
+  "def": "The short-term rate set by a central bank (the Bank of England's MPC, the Fed's FOMC). It anchors short-dated yields.",
+  "ask": null
+ },
+ {
+  "term": "Syndicate desk",
+  "aliases": [
+   "syndicate",
+   "syndicate desk"
+  ],
+  "def": "The bank team between origination and investors: it sets price guidance, runs the book and allocates bonds.",
+  "ask": "How does origination work with syndicate on a deal?"
+ },
+ {
+  "term": "Origination",
+  "aliases": [
+   "origination",
+   "originators",
+   "coverage banker"
+  ],
+  "def": "The DCM team that builds issuer relationships, pitches ideas and wins mandates. This is where you will sit at Citi.",
+  "ask": "What does a DCM origination analyst do day to day?"
+ },
+ {
+  "term": "Allocation",
+  "aliases": [
+   "allocation",
+   "allocations",
+   "allocated"
+  ],
+  "def": "How the bookrunners split the bonds between investors once the book closes. Long-term investors are usually favoured.",
+  "ask": null
+ },
+ {
+  "term": "Real money vs fast money",
+  "aliases": [
+   "real money",
+   "fast money",
+   "hedge funds",
+   "asset managers"
+  ],
+  "def": "Real money means long-term holders like pension and insurance funds; fast money means hedge funds that may flip bonds quickly.",
+  "ask": null
+ },
+ {
+  "term": "Cross-currency swap",
+  "aliases": [
+   "cross-currency swap",
+   "cross-currency",
+   "swapped back",
+   "basis swap"
+  ],
+  "def": "A swap that turns foreign-currency debt into the issuer's home currency. It decides whether a reverse Yankee is cheaper.",
+  "ask": null
+ },
+ {
+  "term": "Credit default swap (CDS)",
+  "aliases": [
+   "CDS",
+   "credit default swap",
+   "credit default swaps"
+  ],
+  "def": "An insurance-like contract that pays out if a borrower defaults. CDS prices are a live read on credit risk.",
+  "ask": null
+ },
+ {
+  "term": "Default / restructuring",
+  "aliases": [
+   "default",
+   "defaults",
+   "restructuring",
+   "distressed",
+   "bankruptcy",
+   "Chapter 11"
+  ],
+  "def": "When a borrower misses payments or renegotiates its debt. Distressed debt trades far below par.",
+  "ask": null
+ },
+ {
+  "term": "Sovereign bond",
+  "aliases": [
+   "sovereign bond",
+   "sovereign bonds",
+   "sovereign debt",
+   "eurobond",
+   "eurobonds",
+   "emerging market",
+   "emerging markets"
+  ],
+  "def": "A bond issued by a national government. Emerging-market sovereigns often issue in dollars or euros as eurobonds.",
+  "ask": null
+ },
+ {
+  "term": "Covered bond",
+  "aliases": [
+   "covered bond",
+   "covered bonds"
+  ],
+  "def": "A bank bond backed by a ring-fenced pool of mortgages or public loans. Very safe and very tightly priced.",
+  "ask": null
+ },
+ {
+  "term": "Tier 2 capital",
+  "aliases": [
+   "Tier 2",
+   "subordinated debt",
+   "subordinated notes"
+  ],
+  "def": "Subordinated bank debt that counts towards regulatory capital. Ranks between senior debt and AT1.",
+  "ask": null
+ },
+ {
+  "term": "MREL / TLAC",
+  "aliases": [
+   "MREL",
+   "TLAC",
+   "bail-in",
+   "senior non-preferred",
+   "HoldCo"
+  ],
+  "def": "Rules requiring banks to hold debt that can be written down in a failure. They drive a lot of bank senior issuance.",
+  "ask": null
+ },
+ {
+  "term": "Securitisation (ABS)",
+  "aliases": [
+   "securitisation",
+   "securitization",
+   "ABS",
+   "asset-backed",
+   "RMBS",
+   "CMBS"
+  ],
+  "def": "Bonds backed by pools of loans like mortgages or car loans. Usually a separate team from DCM.",
+  "ask": null
+ },
+ {
+  "term": "Hyperscaler",
+  "aliases": [
+   "hyperscaler",
+   "hyperscalers",
+   "AI spending",
+   "AI capex"
+  ],
+  "def": "The giant cloud and AI platforms: Amazon, Microsoft, Alphabet, Meta and Oracle. Their data-centre borrowing is reshaping the investment-grade market.",
+  "ask": "What risks do investors see in AI-related bond supply?"
+ },
+ {
+  "term": "Kangaroo / Samurai / Maple / Panda",
+  "aliases": [
+   "Kangaroo",
+   "Samurai",
+   "Maple bond",
+   "Panda bond",
+   "Formosa"
+  ],
+  "def": "Nicknames for foreign issuers selling bonds in local markets: Australian dollars, yen, Canadian dollars, renminbi in China, Taiwan.",
+  "ask": null
+ }
+]
