@@ -325,9 +325,18 @@
       show: { name: "DCM Daily briefing", art: "icons/icon-512.png", color: "#db2777" },
     };
   };
+  // Short clips recorded with the natural voice (headlines, glossary terms)
+  const clips = {};
+  function clipEp(path, title) {
+    if (!path || !store.get("natural", true)) return null;
+    const url = path + "?v=" + encodeURIComponent((DATA.briefing && DATA.briefing.generated) || "");
+    clips[url] = { audio: url, title, show: { name: "DCM Daily", art: "icons/icon-512.png", color: "#8b5cf6" } };
+    return url;
+  }
   function findEp(url) {
     const b = briefingEp();
     if (b && b.audio === url) return b;
+    if (clips[url]) return clips[url];
     return allEpisodes().find((e) => e.audio === url);
   }
 
@@ -670,7 +679,10 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       <div class="arow"><button class="chip" id="tSpeak">🔊 Read aloud</button><button class="chip" id="tMore">✨ Explain more with an example</button></div>
       <div id="tout"></div>
     `);
-    $("#tSpeak", sheet).onclick = () => say(`${name}. ${g ? g.def : ""}`);
+    $("#tSpeak", sheet).onclick = () => {
+      const clip = clipEp(DATA.audio && DATA.audio.glossary && DATA.audio.glossary[name], name);
+      if (clip) play(clip); else say(`${name}. ${g ? g.def : ""}`);
+    };
     const more = async () => {
       const out = $("#tout", sheet);
       $("#tMore", sheet).disabled = true;
@@ -712,12 +724,14 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       <label class="row-opt"><input type="checkbox" id="sNatural" ${natural ? "checked" : ""}>
         <span><b>Natural AI voice</b><br><small>${b && b.audio ? `Recorded fresh with each update (${esc((b.voice || "").replace(/^en-GB-|Neural$/g, ""))}, a British neural voice).` : "Not available in today's update, so the phone voice is used instead."}</small></span></label>
 
-      <div class="sub">📱 Phone voice <span>(for reading stories and explanations aloud)</span></div>
-      ${voices.length ? `<select id="sVoice">${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select>` : `<div class="fine">No voices found in this browser.</div>`}
+      <div class="fine">The natural voice also reads the headline lists and glossary definitions.</div>
+
+      <div class="sub">📱 Phone voice <span>(for Claude's explanations)</span></div>
+      <div id="voiceWrap">${voices.length ? `<select id="sVoice">${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select>` : `<div class="fine">No voices found in this browser.</div>`}</div>
       <label class="row-opt"><span style="flex:1">Speed</span><input type="range" id="sRate" min="0.8" max="1.4" step="0.05" value="${store.get("rate", 1)}"></label>
       <button class="chip" id="sTest">🔊 Test voice</button>
-      <details class="tip"><summary>Get a much more natural phone voice (free)</summary>
-        <p><b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → pick a voice marked <i>Premium</i> or <i>Enhanced</i> (for example Jamie, Serena or Stephen) and download it. Then reopen this app and choose it above.</p>
+      <details class="tip"><summary>Why can't I see my downloaded iPhone voice?</summary>
+        <p><b>iPhone:</b> Apple doesn't let websites or home-screen web apps use the Premium and Enhanced voices you download in Settings (such as Jamie). Only the basic built-in voices appear here. That's why the briefing, headlines and glossary use the natural recorded voice instead. Claude's explanations are written on the spot, so they use one of the voices above. Tip: “Daniel” is the clearest built-in British voice.</p>
         <p><b>Android:</b> Settings → search “Text-to-speech” → Preferred engine: Speech Services by Google → ⚙️ → Install voice data → English (United Kingdom) → pick a voice.</p>
       </details>
 
@@ -764,7 +778,14 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
     };
   }
   // Voices load asynchronously on some browsers
-  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+  // Voices load asynchronously on some browsers: refresh the list if settings is open
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {
+    const wrap = document.getElementById("voiceWrap");
+    if (!wrap || sheet.hidden) return;
+    const cur = pickVoice();
+    wrap.innerHTML = `<select id="sVoice">${englishVoices().map((v) => `<option value="${esc(v.voiceURI)}" ${cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select>`;
+    $("#sVoice", wrap).onchange = (e) => store.set("voice", e.target.value);
+  };
 
   // ---------- events ----------
   document.addEventListener("click", (ev) => {
@@ -800,6 +821,10 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       const b = briefingEp();
       if (b) play(b.audio); else say(briefingText());
     } else if (el.id === "readNews") {
+      const sec = (DATA.news || []).find((x) => x.id === state.newsSec);
+      const clip = clipEp(DATA.audio && DATA.audio.headlines && DATA.audio.headlines[state.newsSec],
+        `Headlines: ${state.newsSec === "all" ? "all news" : sec ? sec.title : ""}`);
+      if (clip) { play(clip); return; }
       const items = [...view.querySelectorAll(".item .t")].slice(0, 10).map((n) => n.textContent.replace(/[.]$/, "") + ".");
       say(items.join(" "));
     } else if (el.id === "refresh") {

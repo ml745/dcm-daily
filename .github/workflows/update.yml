@@ -51,6 +51,12 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html styles.css app.js sw.js manifest.webmanifest glossary.json .nojekyll icons data vendor _site/
+      - name: Restore recorded glossary audio
+        uses: actions/cache@v4
+        with:
+          path: glossary-audio
+          key: glossary-audio-${{ hashFiles('glossary.json', 'sources.json') }}
+          restore-keys: glossary-audio-
       - name: Record the spoken briefing with a natural voice
         continue-on-error: true
         run: |

@@ -86,21 +86,68 @@ if term:
 parts.append("That's your briefing. Have a great day.")
 text = "\n\n".join(parts)
 
-out_mp3 = site / "data" / "briefing.mp3"
-(site / "data" / "briefing.txt").write_text(text)
-try:
-    subprocess.run(["edge-tts", "--voice", voice, "--rate=+4%", "--file", str(site / "data" / "briefing.txt"),
-                    "--write-media", str(out_mp3)], check=True, timeout=180)
-    ok = out_mp3.exists() and out_mp3.stat().st_size > 10000
-except Exception as e:  # noqa: BLE001
-    print(f"Voice generation failed: {e}", file=sys.stderr)
-    ok = False
+import shutil
 
+
+def tts(text, path, rate="+4%"):
+    """Record text with the neural voice. Returns True if a real MP3 was written."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    txt = path.with_suffix(".txt")
+    txt.write_text(text)
+    try:
+        subprocess.run(["edge-tts", "--voice", voice, f"--rate={rate}", "--file", str(txt),
+                        "--write-media", str(path)], check=True, timeout=120,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        return path.exists() and path.stat().st_size > 3000
+    except Exception as e:  # noqa: BLE001
+        print(f"Voice generation failed for {path.name}: {e}", file=sys.stderr)
+        return False
+    finally:
+        txt.unlink(missing_ok=True)
+
+
+(site / "data" / "briefing.txt").write_text(text)
+ok = tts(text, site / "data" / "briefing.mp3")
 data["briefing"] = {
     "text": text,
     "audio": "data/briefing.mp3" if ok else None,
     "voice": voice if ok else None,
     "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
 }
+
+audio = {"headlines": {}, "glossary": {}}
+if ok:  # only bother with the rest if the voice service is working today
+    # Headlines for each news section, plus "all"
+    sections = list(data.get("news", []))
+    seen, merged = set(), []
+    for sec in sections:
+        for i in sec["items"]:
+            if i["title"] not in seen:
+                seen.add(i["title"]); merged.append(i)
+    merged.sort(key=lambda i: i.get("date") or "", reverse=True)
+    sections.append({"id": "all", "title": "all sections", "items": merged})
+    for sec in sections:
+        items = sec["items"][:10]
+        if not items:
+            continue
+        spoken = f"Here are the latest headlines in {sec['title']}.\n\n" + "\n\n".join(clean(i["title"]) for i in items)
+        rel = f"data/audio/headlines-{sec['id']}.mp3"
+        if tts(spoken, site / rel):
+            audio["headlines"][sec["id"]] = rel
+
+    # Glossary definitions: recorded once and kept in the Actions cache (glossary-audio/)
+    cache_dir = ROOT / "glossary-audio"
+    for g in glossary:
+        slug = re.sub(r"[^a-z0-9]+", "-", g["term"].lower()).strip("-")
+        mp3 = cache_dir / f"{voice}-{slug}.mp3"
+        if not mp3.exists() and not tts(f"{g['term']}. {g['def']}", mp3, rate="+0%"):
+            continue
+        rel = f"glossary-audio/{mp3.name}"
+        (site / "glossary-audio").mkdir(exist_ok=True)
+        shutil.copy(mp3, site / rel)
+        audio["glossary"][g["term"]] = rel
+
+data["audio"] = audio
 data_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-print(f"Briefing {'recorded with ' + voice if ok else 'text only'}: {len(text)} chars", file=sys.stderr)
+print(f"Briefing {'recorded with ' + voice if ok else 'text only'}: {len(text)} chars; "
+      f"{len(audio['headlines'])} headline clips, {len(audio['glossary'])} glossary clips", file=sys.stderr)
