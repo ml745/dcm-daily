@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DCM Daily</title>
+  <meta name="description" content="Daily podcasts, debt capital markets news and bonds to follow.">
+  <meta name="theme-color" content="#1a1040">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DCM Daily">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="34" height="34">
+      <div>
+        <h1>DCM Daily</h1>
+        <p id="updated">Loading…</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="refresh" aria-label="Refresh">↻</button>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <div class="player" id="player" hidden>
+    <div class="player-bar"><div id="pbar"></div></div>
+    <div class="player-row">
+      <img id="p-art" alt="" width="44" height="44">
+      <div class="p-meta">
+        <div class="p-title" id="p-title"></div>
+        <div class="p-show" id="p-show"></div>
+      </div>
+      <button class="icon-btn sm" id="p-back" aria-label="Back 15 seconds">-15</button>
+      <button class="play-btn" id="p-play" aria-label="Play or pause">▶</button>
+      <button class="icon-btn sm" id="p-fwd" aria-label="Forward 30 seconds">+30</button>
+      <button class="icon-btn sm" id="p-speed" aria-label="Playback speed">1×</button>
+    </div>
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="today" class="on"><span>☀️</span>Today</button>
+    <button data-tab="listen"><span>🎧</span>Listen</button>
+    <button data-tab="news"><span>📰</span>News</button>
+    <button data-tab="bonds"><span>📊</span>Bonds</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

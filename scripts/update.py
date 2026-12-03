@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""DCM Daily updater.
+
+Pulls podcasts, news, new-issue headlines, watchlist themes and free market
+data, then writes data/latest.json for the web app. Standard library only, so
+GitHub Actions needs no installs. Every source is optional: if one fails, the
+last good copy from the previous run is kept and the failure is logged.
+"""
+import csv
+import datetime as dt
+import email.utils
+import html
+import io
+import json
+import pathlib
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "latest.json"
+UA = "Mozilla/5.0 (compatible; DCM-Daily feed reader/1.0)"
+NOW = dt.datetime.now(dt.timezone.utc)
+health = []
+
+
+# ---------- helpers ----------
+
+def fetch(url, timeout=25, tries=3):
+    last = None
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA,
+                "Accept": "application/rss+xml, application/xml, text/xml, application/json, text/csv, */*",
+            })
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(1.5 * (attempt + 1))
+    raise last
+
+
+def log(kind, name, ok, detail=""):
+    health.append({"kind": kind, "name": name, "ok": ok, "detail": str(detail)[:200]})
+    print(f"[{'ok' if ok else 'FAIL'}] {kind}: {name} {detail}", file=sys.stderr)
+
+
+def local(tag):
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def child(el, name):
+    for c in el:
+        if local(c.tag) == name:
+            return c
+    return None
+
+
+def children(el, name):
+    return [c for c in el if local(c.tag) == name]
+
+
+def text(el, name):
+    c = child(el, name)
+    return (c.text or "").strip() if c is not None and c.text else ""
+
+
+def clean(s, limit=None):
+    s = re.sub(r"<[^>]+>", " ", s or "")
+    s = html.unescape(s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if limit and len(s) > limit:
+        s = s[:limit].rsplit(" ", 1)[0] + "…"
+    return s
+
+
+def parse_date(s):
+    if not s:
+        return None
+    s = s.strip()
+    try:
+        d = email.utils.parsedate_to_datetime(s)
+    except (TypeError, ValueError, IndexError):
+        d = None
+    if d is None:
+        try:
+            d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d.astimezone(dt.timezone.utc)
+
+
+def iso(d):
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
+
+
+def duration_secs(s):
+    if not s:
+        return None
+    s = s.strip()
+    if s.isdigit():
+        return int(s)
+    parts = s.split(":")
+    try:
+        nums = [int(float(p)) for p in parts]
+    except ValueError:
+        return None
+    secs = 0
+    for n in nums:
+        secs = secs * 60 + n
+    return secs
+
+
+def parse_feed(raw):
+    """Return (channel_info, items) for RSS 2.0 or Atom."""
+    root = ET.fromstring(raw)
+    items, info = [], {}
+    if local(root.tag) == "feed":  # Atom
+        info["title"] = text(root, "title")
+        for e in children(root, "entry"):
+            link = ""
+            for l in children(e, "link"):
+                if l.get("rel", "alternate") == "alternate":
+                    link = l.get("href", "")
+            items.append({
+                "title": clean(text(e, "title")),
+                "link": link,
+                "date": parse_date(text(e, "updated") or text(e, "published")),
+                "summary": clean(text(e, "summary") or text(e, "content"), 260),
+            })
+        return info, items
+
+    channel = child(root, "channel")
+    if channel is None:
+        return info, items
+    info["title"] = text(channel, "title")
+    img = child(channel, "image")
+    for c in channel:
+        if local(c.tag) == "image" and c.get("href"):
+            info["image"] = c.get("href")
+    if "image" not in info and img is not None:
+        info["image"] = text(img, "url")
+    for it in children(channel, "item"):
+        enc = child(it, "enclosure")
+        src = child(it, "source")
+        ep_img = None
+        for c in it:
+            if local(c.tag) == "image" and c.get("href"):
+                ep_img = c.get("href")
+        items.append({
+            "title": clean(text(it, "title")),
+            "link": text(it, "link"),
+            "date": parse_date(text(it, "pubDate") or text(it, "date")),
+            "summary": clean(text(it, "description") or text(it, "summary"), 260),
+            "audio": enc.get("url") if enc is not None and "audio" in (enc.get("type") or "audio") else None,
+            "duration": duration_secs(text(it, "duration")),
+            "image": ep_img,
+            "publisher": (src.text or "").strip() if src is not None and src.text else None,
+        })
+    return info, items
+
+
+def gnews_url(q, days=3):
+    query = f"{q} when:{days}d"
+    return "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": query, "hl": "en-GB", "gl": "GB", "ceid": "GB:en"})
+
+
+def norm_title(t):
+    return re.sub(r"[^a-z0-9 ]", "", t.lower())[:80]
+
+
+def news_from_source(src, days=3):
+    if src["type"] == "gnews":
+        url, name = gnews_url(src["q"], days), "Google News: " + src["q"]
+    else:
+        url, name = src["url"], src.get("name", src["url"])
+    raw = fetch(url)
+    _, items = parse_feed(raw)
+    out = []
+    for it in items:
+        title, publisher = it["title"], it.get("publisher")
+        if src["type"] == "gnews":
+            # Google News titles end with " - Publisher"
+            if publisher and title.endswith(" - " + publisher):
+                title = title[: -(len(publisher) + 3)]
+            summary = ""  # Google News summaries just repeat the title
+        else:
+            publisher = publisher or src.get("name")
+            summary = it["summary"]
+        if not title:
+            continue
+        out.append({"title": title, "link": it["link"], "date": it["date"],
+                    "publisher": publisher or "", "summary": summary})
+    return name, out
+
+
+def gather(sources, limit, max_age_days=4):
+    seen, pool = set(), []
+    for src in sources:
+        try:
+            name, items = news_from_source(src)
+            log("news", name, True, f"{len(items)} items")
+        except Exception as e:  # noqa: BLE001
+            log("news", src.get("name") or src.get("q") or src.get("url"), False, e)
+            continue
+        for it in items:
+            key = norm_title(it["title"])
+            if key in seen:
+                continue
+            seen.add(key)
+            pool.append(it)
+    cutoff = NOW - dt.timedelta(days=max_age_days)
+    fresh = [i for i in pool if i["date"] and i["date"] >= cutoff]
+    if len(fresh) < 4:  # quiet day: fall back to anything dated
+        fresh = [i for i in pool if i["date"]]
+    fresh.sort(key=lambda i: i["date"], reverse=True)
+    for i in fresh:
+        i["date"] = iso(i["date"])
+    return fresh[:limit]
+
+
+# ---------- podcasts ----------
+
+def itunes(params):
+    url = "https://itunes.apple.com/" + params
+    return json.loads(fetch(url).decode("utf-8")).get("results", [])
+
+
+def resolve_podcast(p):
+    if p.get("feed"):
+        return {"feedUrl": p["feed"]}
+    if p.get("apple_id"):
+        try:
+            res = itunes(f"lookup?id={p['apple_id']}&entity=podcast")
+            if res and res[0].get("feedUrl"):
+                return res[0]
+        except Exception:  # noqa: BLE001
+            pass
+    res = itunes("search?" + urllib.parse.urlencode(
+        {"term": p["search"], "media": "podcast", "entity": "podcast", "limit": 5}))
+    want = p["name"].lower().split(" (")[0]
+    for r in res:
+        if want in r.get("collectionName", "").lower() and r.get("feedUrl"):
+            return r
+    for r in res:
+        if r.get("feedUrl"):
+            return r
+    raise RuntimeError("not found on Apple Podcasts")
+
+
+def podcasts(cfg):
+    shows = []
+    for p in cfg:
+        try:
+            meta = resolve_podcast(p)
+            info, items = parse_feed(fetch(meta["feedUrl"]))
+            eps = []
+            for it in items:
+                if not it.get("audio"):
+                    continue
+                eps.append({
+                    "title": it["title"], "date": iso(it["date"]), "audio": it["audio"],
+                    "duration": it["duration"], "summary": it["summary"],
+                    "link": it["link"], "image": it.get("image"),
+                })
+                if len(eps) >= 8:
+                    break
+            shows.append({
+                "id": p["id"], "name": p["name"], "color": p.get("color", "#7c3aed"),
+                "why": p.get("why", ""),
+                "art": meta.get("artworkUrl600") or info.get("image"),
+                "apple": meta.get("collectionViewUrl"),
+                "feed": meta["feedUrl"], "episodes": eps,
+            })
+            log("podcast", p["name"], True, f"{len(eps)} episodes")
+        except Exception as e:  # noqa: BLE001
+            log("podcast", p["name"], False, e)
+    return shows
+
+
+# ---------- market data ----------
+
+def fred(series):
+    start = (NOW - dt.timedelta(days=200)).strftime("%Y-%m-%d")
+    raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}").decode()
+    rows = list(csv.reader(io.StringIO(raw)))
+    pts = []
+    for r in rows[1:]:
+        if len(r) < 2 or r[1] in (".", ""):
+            continue
+        try:
+            pts.append((r[0], float(r[1])))
+        except ValueError:
+            continue
+    return pts
+
+
+def boe(series):
+    start = (NOW - dt.timedelta(days=200)).strftime("%d/%b/%Y")
+    url = ("https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?"
+           + urllib.parse.urlencode({"csv.x": "yes", "Datefrom": start, "Dateto": "now",
+                                     "SeriesCodes": series, "CSVF": "TN", "UsingCodes": "Y",
+                                     "VPD": "Y", "VFD": "N"}))
+    raw = fetch(url).decode("utf-8", "replace")
+    pts = []
+    for r in csv.reader(io.StringIO(raw)):
+        if len(r) < 2:
+            continue
+        try:
+            d = dt.datetime.strptime(r[0].strip(), "%d %b %Y").strftime("%Y-%m-%d")
+            pts.append((d, float(r[1])))
+        except ValueError:
+            continue
+    return pts
+
+
+def market(cfg):
+    out = []
+    for m in cfg:
+        try:
+            pts = fred(m["series"]) if m["src"] == "fred" else boe(m["series"])
+            if len(pts) < 2:
+                raise RuntimeError("no data points")
+            scale = m.get("scale", 1)
+            pts = [(d, round(v * scale, 3)) for d, v in pts][-130:]
+            last_d, last = pts[-1]
+
+            def back(days):
+                target = (dt.date.fromisoformat(last_d) - dt.timedelta(days=days)).isoformat()
+                older = [v for d, v in pts if d <= target]
+                return older[-1] if older else pts[0][1]
+
+            out.append({
+                "id": m["id"], "label": m["label"], "unit": m["unit"], "color": m.get("color"),
+                "why": m.get("why", ""), "asof": last_d, "value": last,
+                "chg1d": round(last - pts[-2][1], 3), "chg1w": round(last - back(7), 3),
+                "chg1m": round(last - back(30), 3),
+                "source": "FRED (ICE BofA / US Treasury)" if m["src"] == "fred" else "Bank of England",
+                "points": pts,
+            })
+            log("market", m["label"], True, f"{last} on {last_d}")
+        except Exception as e:  # noqa: BLE001
+            log("market", m["label"], False, e)
+    return out
+
+
+# ---------- main ----------
+
+def main():
+    cfg = json.loads((ROOT / "sources.json").read_text())
+    try:
+        prev = json.loads(OUT.read_text())
+    except Exception:  # noqa: BLE001
+        prev = {}
+
+    data = {"generated": iso(NOW), "stale": []}
+
+    data["podcasts"] = podcasts(cfg["podcasts"])
+
+    data["news"] = []
+    for sec in cfg["news"]:
+        items = gather(sec["sources"], limit=15)
+        data["news"].append({k: sec[k] for k in ("id", "title", "emoji", "color")} | {"items": items})
+
+    data["new_issues"] = gather(cfg["new_issues"], limit=15, max_age_days=3)
+
+    data["watchlist"] = []
+    for w in cfg["watchlist"]:
+        items = gather([{"type": "gnews", "q": w["q"]}], limit=4, max_age_days=7)
+        data["watchlist"].append({k: w[k] for k in ("id", "title", "emoji", "color", "why")} | {"items": items})
+
+    data["market"] = market(cfg["market"])
+
+    # Keep last good copies for anything that came back empty
+    def keep(key, idkey="id", inner=None):
+        old = {x[idkey]: x for x in prev.get(key, []) if isinstance(x, dict) and idkey in x}
+        have = {x[idkey] for x in data[key]}
+        for oid, ox in old.items():
+            if oid not in have:
+                data[key].append(ox)
+                data["stale"].append(f"{key}:{oid}")
+        if inner:
+            for x in data[key]:
+                if not x.get(inner) and x[idkey] in old and old[x[idkey]].get(inner):
+                    x[inner] = old[x[idkey]][inner]
+                    data["stale"].append(f"{key}:{x[idkey]}")
+
+    keep("podcasts", inner="episodes")
+    keep("market")
+    keep("news", inner="items")
+    keep("watchlist", inner="items")
+    if not data["new_issues"] and prev.get("new_issues"):
+        data["new_issues"] = prev["new_issues"]
+        data["stale"].append("new_issues")
+
+    # Restore config order after any re-added entries
+    for key, conf in (("podcasts", "podcasts"), ("market", "market"), ("news", "news"), ("watchlist", "watchlist")):
+        order = {c["id"]: i for i, c in enumerate(cfg[conf])}
+        data[key] = [x for x in data[key] if x["id"] in order]
+        data[key].sort(key=lambda x: order[x["id"]])
+
+    data["health"] = health
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    ok = sum(1 for h in health if h["ok"])
+    print(f"Wrote {OUT} - {ok}/{len(health)} sources ok", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
