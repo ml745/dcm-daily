@@ -35,19 +35,41 @@
   <main id="view" tabindex="-1"></main>
 
   <div class="player" id="player" hidden>
-    <div class="player-bar"><div id="pbar"></div></div>
+    <div class="player-bar" aria-hidden="true"><div id="pbar"></div></div>
     <div class="player-row">
-      <img id="p-art" alt="" width="44" height="44">
-      <div class="p-meta">
+      <img id="p-art" alt="" width="44" height="44" data-np>
+      <div class="p-meta" data-np role="button" aria-label="Open full player">
         <div class="p-title" id="p-title"></div>
         <div class="p-show" id="p-show"></div>
       </div>
+      <button class="icon-btn sm" data-np aria-label="Open full player">⌃</button>
       <button class="icon-btn sm" id="p-back" aria-label="Back 15 seconds">-15</button>
       <button class="play-btn" id="p-play" aria-label="Play or pause">▶</button>
       <button class="icon-btn sm" id="p-fwd" aria-label="Forward 30 seconds">+30</button>
       <button class="icon-btn sm" id="p-speed" aria-label="Playback speed">1×</button>
     </div>
     <audio id="audio" preload="none"></audio>
+  </div>
+
+  <div class="np" id="np" hidden role="dialog" aria-modal="true" aria-label="Now playing">
+    <div class="np-top">
+      <button class="icon-btn np-down" id="np-close" aria-label="Close full player">⌄</button>
+      <div class="np-label">Now playing</div>
+      <button class="icon-btn sm" id="np-speed" aria-label="Playback speed">1×</button>
+    </div>
+    <div class="np-scroll">
+      <img id="np-art" class="np-art" alt="">
+      <div class="np-show" id="np-show"></div>
+      <div class="np-title" id="np-title"></div>
+      <input type="range" id="np-seek" class="np-seek" min="0" max="1000" step="1" value="0" aria-label="Seek">
+      <div class="np-times"><span id="np-cur">0:00</span><span id="np-left">-0:00</span></div>
+      <div class="np-ctrls">
+        <button class="np-skip" id="np-back" aria-label="Back 15 seconds">↺<small>15</small></button>
+        <button class="np-play" id="np-play" aria-label="Play or pause">▶</button>
+        <button class="np-skip" id="np-fwd" aria-label="Forward 30 seconds">↻<small>30</small></button>
+      </div>
+      <div class="np-desc" id="np-desc"></div>
+    </div>
   </div>
 
   <nav class="tabs" id="tabs">

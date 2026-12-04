@@ -376,6 +376,7 @@
   audio.addEventListener("timeupdate", () => {
     if (!current || !audio.duration) return;
     $("#pbar").style.width = (audio.currentTime / audio.duration) * 100 + "%";
+    syncNp();
     $("#p-show").textContent = `${current.show.name} · ${clock(audio.currentTime)} / ${clock(audio.duration)}`;
     if (Date.now() - lastSave > 5000) {
       lastSave = Date.now();
@@ -386,6 +387,7 @@
   });
   const syncBtn = () => {
     $("#p-play").textContent = audio.paused ? "▶" : "❚❚";
+    $("#np-play").textContent = audio.paused ? "▶" : "❚❚";
     if (state.tab === "listen") render();
   };
   audio.addEventListener("play", syncBtn);
@@ -407,12 +409,52 @@
     speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
     audio.playbackRate = speed; store.set("speed", speed);
     $("#p-speed").textContent = speed + "×";
+    $("#np-speed").textContent = speed + "×";
   };
-  $(".player-bar").onclick = (ev) => {
-    if (!audio.duration) return;
-    const r = ev.currentTarget.getBoundingClientRect();
-    audio.currentTime = ((ev.clientX - r.left) / r.width) * audio.duration;
-  };
+
+  // ---------- full-screen player ----------
+  const np = $("#np"), seek = $("#np-seek");
+  let scrubbing = false;
+  function syncNp() {
+    if (np.hidden || !current) return;
+    const d = audio.duration || current.duration || 0;
+    if (!scrubbing && d) seek.value = Math.round((audio.currentTime / d) * 1000);
+    const t = scrubbing && d ? (seek.value / 1000) * d : audio.currentTime;
+    $("#np-cur").textContent = clock(t);
+    $("#np-left").textContent = d ? "-" + clock(d - t) : "";
+    seek.style.setProperty("--pct", (seek.value / 10) + "%");
+  }
+  function openNp() {
+    if (!current) return;
+    $("#np-art").src = current.image || current.show.art || "icons/icon-512.png";
+    $("#np-show").textContent = current.show.name;
+    $("#np-title").textContent = current.title;
+    $("#np-desc").textContent = current.summary || "";
+    $("#np-speed").textContent = speed + "×";
+    $("#np-play").textContent = audio.paused ? "▶" : "❚❚";
+    np.hidden = false; document.body.classList.add("locked");
+    syncNp();
+  }
+  function closeNp() { np.hidden = true; if (sheet.hidden) document.body.classList.remove("locked"); }
+  document.querySelectorAll("[data-np]").forEach((el) => (el.onclick = openNp));
+  $("#np-close").onclick = closeNp;
+  $("#np-play").onclick = () => (audio.paused ? audio.play() : audio.pause());
+  $("#np-back").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); syncNp(); };
+  $("#np-fwd").onclick = () => { audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 30); syncNp(); };
+  $("#np-speed").onclick = () => $("#p-speed").onclick();
+  // Dragging the bar previews the time; letting go jumps there
+  seek.addEventListener("input", () => { scrubbing = true; syncNp(); });
+  seek.addEventListener("change", () => {
+    if (audio.duration) audio.currentTime = (seek.value / 1000) * audio.duration;
+    scrubbing = false; syncNp();
+  });
+  // Swipe down on the top bar to close
+  let swipeY = null;
+  $(".np-top").addEventListener("touchstart", (e) => { swipeY = e.touches[0].clientY; }, { passive: true });
+  $(".np-top").addEventListener("touchend", (e) => {
+    if (swipeY != null && e.changedTouches[0].clientY - swipeY > 60) closeNp();
+    swipeY = null;
+  });
 
   // ---------- read aloud ----------
   let speaking = false;
@@ -473,15 +515,26 @@
   // ---------- bottom sheet ----------
   const sheet = document.createElement("div");
   sheet.className = "sheet-wrap"; sheet.hidden = true;
-  sheet.innerHTML = `<div class="sheet-bg" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="icon-btn sm close" data-close aria-label="Close">✕</button><div class="sheet-body"></div></div>`;
+  sheet.innerHTML = `<div class="sheet-bg" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-top" data-close><div class="grab"></div><button class="close" data-close aria-label="Close">✕</button></div><div class="sheet-body"></div></div>`;
   document.body.appendChild(sheet);
   const sheetBody = $(".sheet-body", sheet);
   function openSheet(html) {
     sheetBody.innerHTML = html; sheet.hidden = false; document.body.classList.add("locked");
     sheetBody.scrollTop = 0;
   }
-  function closeSheet() { sheet.hidden = true; document.body.classList.remove("locked"); stopSpeech(); }
-  sheet.addEventListener("click", (ev) => { if (ev.target.closest("[data-close]")) closeSheet(); });
+  function closeSheet() { sheet.hidden = true; if (np.hidden) document.body.classList.remove("locked"); stopSpeech(); }
+  sheet.addEventListener("click", (ev) => { if (ev.target.closest("[data-close]")) { ev.preventDefault(); closeSheet(); } });
+  // Swipe the sheet's top bar down to close it, and Escape on keyboards
+  let sheetY = null;
+  $(".sheet-top", sheet).addEventListener("touchstart", (e) => { sheetY = e.touches[0].clientY; }, { passive: true });
+  $(".sheet-top", sheet).addEventListener("touchend", (e) => {
+    if (sheetY != null && e.changedTouches[0].clientY - sheetY > 50) closeSheet();
+    sheetY = null;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!sheet.hidden) closeSheet(); else if (!np.hidden) closeNp();
+  });
 
   // ---------- glossary helpers ----------
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
