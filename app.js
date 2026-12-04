@@ -235,13 +235,25 @@
     const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
     return (end > 120 ? cut.slice(0, end + 1) : cut.replace(/\s\S*$/, "") + "…");
   };
+  // Show notes often list topics separated by ◆ or • : turn those into bullets
+  function learnHtml(notes) {
+    const parts = notes.split(/\s+[◆•▪■]\s+|\s*[◆•▪■]\s*(?=[A-Z])/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length >= 3) {
+      const tail = parts.pop();
+      const lastSentence = tail.match(/^(.{8,120}?[a-z0-9)])\s+([A-Z].*)$/);
+      if (lastSentence) parts.push(lastSentence[1]);
+      else parts.push(tail.length > 120 ? tail.slice(0, 120).replace(/\s\S*$/, "") + "…" : tail);
+      return `<ul>${parts.slice(0, 5).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    }
+    return `<p>${esc(firstSentences(notes))}</p>`;
+  }
   function dcmEpCard(e) {
     const p = state.prog[e.audio];
     const playing = current && current.audio === e.audio && !audio.paused;
     const terms = findTerms(`${e.title} ${e.notes || e.summary || ""}`).slice(0, 5);
     const notes = e.notes || e.summary || "";
     return `<div class="dcm-ep">
-      <div class="top">
+      <div class="ept">
         <img src="${esc(e.image || e.show.art || "icons/icon-192.png")}" alt="" loading="lazy">
         <div class="body">
           <div class="s" style="color:${esc(e.show.color)}">${esc(e.show.name)}</div>
@@ -250,7 +262,7 @@
         </div>
         <button class="play" style="background:${esc(e.show.color)}" data-play="${esc(e.audio)}" aria-label="Play">${playing ? "❚❚" : "▶"}</button>
       </div>
-      ${notes ? `<div class="learn"><b>What you'll learn</b><p>${esc(firstSentences(notes))}</p></div>` : ""}
+      ${notes ? `<div class="learn"><b>What you'll learn</b>${learnHtml(notes)}</div>` : ""}
       ${terms.length ? `<div class="learn-terms"><span>Terms to know:</span>${termChips(terms)}</div>` : ""}
       <div class="arow">
         <button class="chip" data-epclaude="${esc(e.audio)}">✨ Summarise in Claude ↗</button>

@@ -85,7 +85,7 @@ def clean(s, limit=None):
 AD_PATTERNS = [
     r"See omnystudio\.com/listener[^.]*\.?", r"Learn more about your ad choices[^.]*\.?(\s*Visit \S+)?",
     r"Hosted on Acast\.[^.]*\.?", r"See acast\.com/privacy[^.]*\.?", r"Privacy Policy[^.]*\.?",
-    r"Subscribe to [^.]*\.", r"Follow us on [^.]*\.", r"\S+@\S+\.\S+",
+    r"Subscribe to [^.]*\.", r"Send us (fan mail|a text)\s*[◆•]?", r"Follow us on [^.]*\.", r"\S+@\S+\.\S+",
 ]
 
 
