@@ -213,12 +213,87 @@
     `;
   }
 
+  // How relevant an episode is to DCM, from its title and show notes
+  const DCM_WORDS = [
+    [/\bbonds?\b/gi, 2], [/\bcredit\b/gi, 2], [/\bdebt\b/gi, 2], [/\bissu(ance|er|ers|ing|e)\b/gi, 2],
+    [/\bspreads?\b/gi, 2], [/\byields?\b/gi, 1], [/high[- ]yield|junk/gi, 2], [/investment[- ]grade/gi, 2],
+    [/private credit|direct lending/gi, 3], [/leveraged (loan|finance|buyout)s?|\bLBO/gi, 2], [/refinanc/gi, 2],
+    [/\bgilts?\b|treasur(y|ies)/gi, 1], [/fixed income/gi, 2], [/\bCLOs?\b/g, 2], [/default/gi, 1],
+    [/rating|downgrade/gi, 1], [/syndicat|bookrunner|order ?book/gi, 3], [/capital markets|primary market|DCM/gi, 3],
+    [/\bborrow/gi, 1], [/\bloans?\b/gi, 1], [/\bAT1|covered bond|\bSSA\b|sovereign/gi, 2], [/interest rates?|central bank|\bFed\b|Bank of England|\bECB\b/gi, 1],
+  ];
+  function dcmScore(e) {
+    const text = `${e.title} ${e.title} ${e.notes || e.summary || ""}`;
+    let sc = e.show.dcm ? 3 : 0;
+    for (const [re, w] of DCM_WORDS) sc += Math.min(3, (text.match(re) || []).length) * w;
+    return sc;
+  }
+  const firstSentences = (t, max = 300) => {
+    t = (t || "").replace(/\s+/g, " ").trim();
+    if (t.length <= max) return t;
+    const cut = t.slice(0, max);
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+    return (end > 120 ? cut.slice(0, end + 1) : cut.replace(/\s\S*$/, "") + "…");
+  };
+  function dcmEpCard(e) {
+    const p = state.prog[e.audio];
+    const playing = current && current.audio === e.audio && !audio.paused;
+    const terms = findTerms(`${e.title} ${e.notes || e.summary || ""}`).slice(0, 5);
+    const notes = e.notes || e.summary || "";
+    return `<div class="dcm-ep">
+      <div class="top">
+        <img src="${esc(e.image || e.show.art || "icons/icon-192.png")}" alt="" loading="lazy">
+        <div class="body">
+          <div class="s" style="color:${esc(e.show.color)}">${esc(e.show.name)}</div>
+          <div class="t">${esc(e.title)}</div>
+          <div class="m">${ago(e.date)}${e.duration ? " · " + dur(e.duration) : ""}${p && p.done ? " · ✓ played" : ""}</div>
+        </div>
+        <button class="play" style="background:${esc(e.show.color)}" data-play="${esc(e.audio)}" aria-label="Play">${playing ? "❚❚" : "▶"}</button>
+      </div>
+      ${notes ? `<div class="learn"><b>What you'll learn</b><p>${esc(firstSentences(notes))}</p></div>` : ""}
+      ${terms.length ? `<div class="learn-terms"><span>Terms to know:</span>${termChips(terms)}</div>` : ""}
+      <div class="arow">
+        <button class="chip" data-epclaude="${esc(e.audio)}">✨ Summarise in Claude ↗</button>
+        ${notes.length > 300 ? `<details class="notes"><summary>Full show notes</summary><p>${esc(notes)}</p></details>` : ""}
+      </div>
+    </div>`;
+  }
+
   function renderListen() {
     const shows = DATA.podcasts || [];
+    const lv = store.get("listenView", "dcm");
+    const toggle = `<div class="chips">
+        <button class="chip ${lv === "dcm" ? "on" : ""}" style="--c:#0891b2" data-lv="dcm">🏦 DCM podcasts</button>
+        <button class="chip ${lv === "all" ? "on" : ""}" data-lv="all">🎧 All shows</button>
+      </div>`;
+    if (lv === "dcm") {
+      const dcmShows = shows.filter((s) => s.dcm);
+      const scored = allEpisodes().map((e) => ({ e, sc: dcmScore(e) })).sort((a, b) => b.sc - a.sc);
+      let chosen = scored.filter((x) => x.sc >= 7);
+      if (chosen.length < 8) chosen = scored.filter((x) => x.sc >= 4).slice(0, 8);
+      const picks = chosen.slice(0, 15).sort((a, b) => (b.e.date || "").localeCompare(a.e.date || "")).map((x) => x.e);
+      view.innerHTML = `${toggle}
+        <section>
+          <div class="h2"><h2>🏦 DCM shows</h2></div>
+          <div class="scroller">${dcmShows.map((s) => `
+            <div class="dcm-show">
+              <img src="${esc(s.art || "icons/icon-192.png")}" alt="" loading="lazy">
+              <div class="n">${esc(s.name)}</div>
+              <div class="l"><b>You'll learn:</b> ${esc(s.learn || s.why)}</div>
+              ${s.episodes && s.episodes[0] ? `<button class="chip" data-play="${esc(s.episodes[0].audio)}">▶ Latest episode</button>` : ""}
+            </div>`).join("")}</div>
+        </section>
+        <section>
+          <div class="h2"><h2>🎯 Episodes for DCM</h2></div>
+          <div class="fine" style="margin:-4px 0 10px">Picked from all your shows by how much they cover bonds, credit and capital markets. Summaries come from each episode's show notes.</div>
+          <div class="list">${picks.length ? picks.map(dcmEpCard).join("") : `<div class="empty">No DCM-heavy episodes this week.</div>`}</div>
+        </section>`;
+      return;
+    }
     let eps = allEpisodes();
     if (state.show !== "all") eps = eps.filter((e) => e.show.id === state.show);
     const sel = shows.find((s) => s.id === state.show);
-    view.innerHTML = `
+    view.innerHTML = `${toggle}
       <section>
         <div class="h2"><h2>🎧 Your shows</h2></div>
         <div class="shows">${shows.map((s) => `
@@ -229,7 +304,7 @@
       <div class="chips">
         <button class="chip ${state.show === "all" ? "on" : ""}" data-show="all">All shows</button>
       </div>
-      ${sel ? `<div class="card" style="margin:8px 0 12px"><div style="font-size:14px;line-height:1.45">${esc(sel.why)}</div>
+      ${sel ? `<div class="card" style="margin:8px 0 12px"><div style="font-size:14px;line-height:1.45">${esc(sel.why)}</div>${sel.learn ? `<div style="font-size:14px;line-height:1.45;margin-top:6px"><b>You'll learn:</b> ${esc(sel.learn)}</div>` : ""}
         ${sel.apple ? `<div style="margin-top:8px;font-size:13px"><a ${ext(sel.apple)} style="color:var(--pink);font-weight:650">Open in Apple Podcasts ↗</a></div>` : ""}</div>` : ""}
       <div class="list">${eps.length ? eps.map(epRow).join("") : `<div class="empty">No episodes yet.</div>`}</div>
     `;
@@ -645,16 +720,27 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
     try { await navigator.clipboard.writeText(t); return true; } catch { return false; }
   }
   // Opens claude.ai with the prompt pre-filled (the Claude app takes over if installed), and copies it as a backup
+  // Mode "one": everything goes to one ongoing Claude chat (copied, then pasted there). Mode "new": a fresh chat each time.
+  const oneChat = () => store.get("chatmode", "new") === "one";
+  const intro = () => (oneChat() ? "" : ABOUT_ME + "\n\n");
+  const SETUP_PROMPT = `${ABOUT_ME}\n\nThis chat is my DCM Daily study thread. From now on I'll paste in news stories, bond-market terms and podcast episodes from my DCM Daily app, each with a question. Keep every answer short and practical, explain jargon in plain English, and where useful end with one line starting "DCM angle:". Also connect new things to anything we've already discussed in this chat. Reply with a one-line hello to start.`;
   async function handoff(fullPrompt) {
-    const url = "https://claude.ai/new?q=" + encodeURIComponent(fullPrompt);
     const copied = await copyText(fullPrompt);
-    window.open(url, "_blank", "noopener");
+    if (oneChat()) {
+      const link = store.get("chatlink", "");
+      if (link) window.open(link, "_blank", "noopener");
+      toast(copied ? (link ? "Copied ✓ Paste it into your DCM chat" : "Copied ✓ Now paste it into your ⭐ DCM chat in Claude") : "Couldn't copy on this browser");
+      return;
+    }
+    window.open("https://claude.ai/new?q=" + encodeURIComponent(fullPrompt), "_blank", "noopener");
     toast(copied ? "Opening Claude… (prompt copied too)" : "Opening Claude…");
   }
+  const episodePrompt = (e) =>
+    `${intro()}Podcast: ${e.show.name}, "${e.title}"${e.date ? " (" + new Date(e.date).toDateString() + ")" : ""}\nShow notes: ${(e.notes || e.summary || "(none)").slice(0, 700)}\n\nBased on the show notes, what will I learn from this episode, which bits matter most for DCM, and what terms should I know before listening? Keep it brief.`;
   const storyPrompt = (it, ask) =>
-    `${ABOUT_ME}\n\nStory: ${it.title}\nSource: ${it.publisher || "unknown"}${it.date ? ", " + new Date(it.date).toDateString() : ""}\nLink: ${it.link}${it.summary ? "\nSummary: " + it.summary : ""}\n\n${ask}`;
+    `${intro()}Story: ${it.title}\nSource: ${it.publisher || "unknown"}${it.date ? ", " + new Date(it.date).toDateString() : ""}\nLink: ${it.link}${it.summary ? "\nSummary: " + it.summary : ""}\n\n${ask}`;
   const termPrompt = (name, g) =>
-    `${ABOUT_ME}\n\nExplain the bond-market term "${name}" simply, with one short example of how it comes up on a DCM deal.${g ? " (My glossary says: " + g.def + ")" : ""}`;
+    `${intro()}Explain the bond-market term "${name}" simply, with one short example of how it comes up on a DCM deal.${g ? " (My glossary says: " + g.def + ")" : ""}`;
 
   // ---------- explain a story ----------
   function findStory(link) {
@@ -819,6 +905,16 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
         <p><b>Android:</b> Settings → search “Text-to-speech” → Preferred engine: Speech Services by Google → ⚙️ → Install voice data → English (United Kingdom) → pick a voice.</p>
       </details>
 
+      <div class="sub">💬 Where ✨ questions go</div>
+      <label class="row-opt"><input type="radio" name="cm" value="new" ${!oneChat() ? "checked" : ""}><span><b>A new Claude chat each time</b><br><small>Opens Claude with the question already filled in.</small></span></label>
+      <label class="row-opt"><input type="radio" name="cm" value="one" ${oneChat() ? "checked" : ""}><span><b>One DCM chat for everything</b><br><small>Copies the question so you paste it into the same chat, building one running study thread.</small></span></label>
+      <div id="oneSetup" ${oneChat() ? "" : "hidden"}>
+        <div class="fine"><b>Set it up once:</b> 1) Tap <i>Start my DCM chat</i> and send the message. 2) In Claude, star ⭐ that chat (or rename it “DCM Daily”) so it sits at the top. 3) From then on, ✨ copies each question; switch to Claude and paste it in.</div>
+        <div class="arow"><button class="pill solid sm" id="sStart">Start my DCM chat ↗</button></div>
+        <div class="fine">Optional: if you use Claude in Safari, paste that chat's web address here (claude.ai/chat/…) and the app will open it for you each time.</div>
+        <input id="sLink" placeholder="https://claude.ai/chat/…" value="${esc(store.get("chatlink", ""))}" autocomplete="off">
+      </div>
+
       <div class="sub">✨ Explanations by Claude</div>
       <div class="fine"><b>Free by default:</b> without a key, the ✨ buttons open your own Claude app with the question already written, so it's covered by your Claude subscription.</div>
       <div class="fine"><b>Optional:</b> to get answers inside this app instead, add an API key. It uses your own Anthropic API key, saved only on this phone. Pay-as-you-go, roughly 1p per explanation on Opus 5.5. Answers you've already had are saved, so reopening them is free. Set a monthly spend limit in the Claude Console to be safe.</div>
@@ -835,6 +931,15 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
       <input id="sSearch" placeholder="Search ${GLOSSARY.length} DCM terms, or ask about any term…" autocomplete="off">
       <div id="sResults" class="tchips"></div>
     `);
+    sheet.querySelectorAll("input[name=cm]").forEach((r) => (r.onchange = () => {
+      store.set("chatmode", r.value); $("#oneSetup", sheet).hidden = r.value !== "one";
+    }));
+    $("#sStart", sheet).onclick = () => window.open("https://claude.ai/new?q=" + encodeURIComponent(SETUP_PROMPT), "_blank", "noopener");
+    $("#sLink", sheet).onchange = (e) => {
+      const v = e.target.value.trim();
+      if (v && !/^https:\/\/claude\.ai\//.test(v)) { toast("That should be a claude.ai link"); return; }
+      store.set("chatlink", v); toast(v ? "Chat link saved" : "Chat link removed");
+    };
     const vSel = $("#sVoice", sheet);
     if (vSel) vSel.onchange = () => store.set("voice", vSel.value);
     $("#sRate", sheet).oninput = (e) => store.set("rate", parseFloat(e.target.value));
@@ -874,7 +979,7 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
 
   // ---------- events ----------
   document.addEventListener("click", (ev) => {
-    const el = ev.target.closest("[data-tab],[data-go],[data-play],[data-show],[data-sec],[data-save],[data-explain],[data-askterm],[data-term],#brief,#readNews,#refresh,#settings");
+    const el = ev.target.closest("[data-tab],[data-go],[data-play],[data-show],[data-sec],[data-save],[data-explain],[data-askterm],[data-term],[data-lv],[data-epclaude],#brief,#readNews,#refresh,#settings");
     if (!el) return;
     if (el.dataset.tab || el.dataset.go) {
       state.tab = el.dataset.tab || el.dataset.go; store.set("tab", state.tab);
@@ -894,6 +999,11 @@ When it helps, finish with one line that starts "DCM angle:" saying why a DCM ba
         if (it) state.saved[k] = { title: it.title, link: it.link, publisher: it.publisher, date: it.date, summary: it.summary };
       }
       store.set("saved", state.saved); render();
+    } else if (el.dataset.lv) {
+      store.set("listenView", el.dataset.lv); render();
+    } else if (el.dataset.epclaude) {
+      const e = allEpisodes().find((x) => x.audio === el.dataset.epclaude);
+      if (e) handoff(episodePrompt(e));
     } else if (el.dataset.explain) {
       ev.preventDefault(); openExplain(el.dataset.explain);
     } else if (el.dataset.askterm) {

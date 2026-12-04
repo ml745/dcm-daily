@@ -17,7 +17,9 @@
       "apple_id": 1674628050,
       "search": "The Credit Edge Bloomberg Intelligence",
       "color": "#0ea5e9",
-      "why": "Bloomberg Intelligence credit analysts on issuers, spreads and default risk. Pure credit."
+      "why": "Bloomberg Intelligence credit analysts on issuers, spreads and default risk. Pure credit.",
+      "dcm": true,
+      "learn": "How credit analysts judge a borrower: leverage, ratings risk, which sectors are wobbling, and how that feeds into the spreads issuers pay."
     },
     {
       "id": "ftnews",
@@ -28,11 +30,42 @@
       "why": "Ten minutes every weekday morning. The fastest way to know what London is talking about."
     },
     {
+      "id": "globalcapital",
+      "name": "The GlobalCapital Podcast",
+      "apple_id": 1576487580,
+      "search": "The GlobalCapital Podcast",
+      "color": "#0891b2",
+      "dcm": true,
+      "why": "Weekly chat from GlobalCapital's capital markets reporters about what's happening in primary bond markets.",
+      "learn": "The closest thing to sitting on a DCM desk: which issuers came to market, how books and pricing went, and what bankers are saying about SSA, FIG, corporate and sterling deals."
+    },
+    {
+      "id": "creditmatters",
+      "name": "Credit Matters by IGM",
+      "search": "Credit Matters by IGM",
+      "color": "#7c3aed",
+      "dcm": true,
+      "why": "IGM (Informa Global Markets) on bond supply, investor demand and the credit cycle.",
+      "learn": "Big-picture bond market dynamics: issuance trends, investor demand, Treasuries and what could end a credit boom."
+    },
+    {
+      "id": "fixedfloating",
+      "name": "Fixed + Floating",
+      "apple_id": 1850303115,
+      "search": "Fixed + Floating The Credit Podcast",
+      "color": "#ea580c",
+      "dcm": true,
+      "why": "A credit-market podcast covering bonds, loans and private credit.",
+      "learn": "How fixed-rate bonds, floating-rate loans and private credit compete for borrowers, and what investors look for in each."
+    },
+    {
       "id": "thoughts",
       "name": "Thoughts on the Market",
       "search": "Thoughts on the Market Morgan Stanley",
       "color": "#22c55e",
-      "why": "Morgan Stanley strategists in about 5 minutes, often on credit strategy and corporate issuance."
+      "why": "Morgan Stanley strategists in about 5 minutes, often on credit strategy and corporate issuance.",
+      "dcm": true,
+      "learn": "Short, sharp takes on where credit spreads, corporate issuance and rates are heading. Andrew Sheets' credit episodes are the most DCM-relevant."
     },
     {
       "id": "unhedged",

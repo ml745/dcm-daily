@@ -1,5 +1,5 @@
 // DCM Daily service worker: app shell cached for offline use, data always tried fresh first.
-const SHELL = "dcm-daily-shell-v3";
+const SHELL = "dcm-daily-shell-v4";
 const DATA = "dcm-daily-data";
 const FILES = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "glossary.json"];
 

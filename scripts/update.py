@@ -82,6 +82,22 @@ def clean(s, limit=None):
     return s
 
 
+AD_PATTERNS = [
+    r"See omnystudio\.com/listener[^.]*\.?", r"Learn more about your ad choices[^.]*\.?(\s*Visit \S+)?",
+    r"Hosted on Acast\.[^.]*\.?", r"See acast\.com/privacy[^.]*\.?", r"Privacy Policy[^.]*\.?",
+    r"Subscribe to [^.]*\.", r"Follow us on [^.]*\.", r"\S+@\S+\.\S+",
+]
+
+
+def strip_ads(s, limit=900):
+    for pat in AD_PATTERNS:
+        s = re.sub(pat, "", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) > limit:
+        s = s[:limit].rsplit(" ", 1)[0] + "…"
+    return s
+
+
 def parse_date(s):
     if not s:
         return None
@@ -162,6 +178,7 @@ def parse_feed(raw):
             "link": text(it, "link"),
             "date": parse_date(text(it, "pubDate") or text(it, "date")),
             "summary": clean(text(it, "description") or text(it, "summary"), 260),
+            "notes": strip_ads(clean(text(it, "encoded") or text(it, "description") or text(it, "summary"))),
             "audio": enc.get("url") if enc is not None and "audio" in (enc.get("type") or "audio") else None,
             "duration": duration_secs(text(it, "duration")),
             "image": ep_img,
@@ -271,14 +288,14 @@ def podcasts(cfg):
                     continue
                 eps.append({
                     "title": it["title"], "date": iso(it["date"]), "audio": it["audio"],
-                    "duration": it["duration"], "summary": it["summary"],
+                    "duration": it["duration"], "summary": it["summary"], "notes": it.get("notes"),
                     "link": it["link"], "image": it.get("image"),
                 })
                 if len(eps) >= 8:
                     break
             shows.append({
                 "id": p["id"], "name": p["name"], "color": p.get("color", "#7c3aed"),
-                "why": p.get("why", ""),
+                "why": p.get("why", ""), "learn": p.get("learn", ""), "dcm": bool(p.get("dcm")),
                 "art": meta.get("artworkUrl600") or info.get("image"),
                 "apple": meta.get("collectionViewUrl"),
                 "feed": meta["feedUrl"], "episodes": eps,
